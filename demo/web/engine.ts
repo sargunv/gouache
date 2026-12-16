@@ -4,7 +4,7 @@
 import type { Camera } from "./protocol.ts";
 
 /** An engine's key, as `?engine=` takes it. */
-export type EngineKey = "mlnrs" | "gljs" | "orbis";
+export type EngineKey = "mlnrs" | "gljs";
 
 export interface Engine {
   key: EngineKey;
@@ -27,12 +27,6 @@ export const ENGINES: Engine[] = [
     key: "gljs",
     name: "GL JS",
     about: "This page draws it with MapLibre GL JS, with WebGL2.",
-  },
-  {
-    key: "orbis",
-    name: "Orbis",
-    about:
-      "This page draws it with Orbis, through WebAssembly, with WebGPU, or WebGL2 where the browser has no WebGPU.",
   },
 ];
 
@@ -87,7 +81,7 @@ export interface StartOptions {
   on: EngineEvents;
 }
 
-/** GL JS's camera options for the page's camera; Orbis takes the same. */
+/** GL JS's camera options for the page's camera. */
 export const cameraOptions = ([lat, lon, zoom, bearing, pitch]: Camera) => ({
   center: [lon, lat] satisfies [number, number],
   zoom,
