@@ -78,11 +78,20 @@ export function buildings(t: Theme): Layer[] {
         // and brightens as it rises.
         "fill-extrusion-color": zoomLinear({
           [RISE_FROM]: c.building,
+          [ROOF_WHITE]: c.buildingWall,
+        }),
+        "fill-extrusion-roof-color": zoomLinear({
+          [RISE_FROM]: c.building,
           [ROOF_WHITE]: c.buildingRoof,
         }),
         "fill-extrusion-height": rise("render_height"),
         "fill-extrusion-base": rise("render_min_height"),
         "fill-extrusion-vertical-gradient": true,
+        // Soft contact shadows where walls meet the ground and each other.
+        "fill-extrusion-ambient-occlusion-wall-intensity": t.ambientOcclusion,
+        "fill-extrusion-ambient-occlusion-wall-radius": 3,
+        "fill-extrusion-ambient-occlusion-ground-intensity": t.ambientOcclusion,
+        "fill-extrusion-ambient-occlusion-ground-radius": 3,
         "fill-extrusion-opacity": fadeIn(HANDOVER[0], HANDOVER[1] - 0.3),
       },
     }),

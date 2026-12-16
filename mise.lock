@@ -252,6 +252,41 @@ checksum_source = "mise-versions"
 url = "https://github.com/flother/spreet/releases/download/v0.14.0/spreet-x86_64-pc-windows-msvc.zip"
 url_api = "https://api.github.com/repos/flother/spreet/releases/assets/674890671"
 
+[[tools."github:protomaps/go-pmtiles"]]
+version = "1.31.2"
+backend = "github:protomaps/go-pmtiles"
+specifiers = ["1.31.2"]
+
+[tools."github:protomaps/go-pmtiles"."platforms.linux-arm64"]
+checksum = "sha256:f8bd47e7ea866863489cad588fbaf2f31f42e5821f7a03f009b3769f05801cb1"
+checksum_source = "mise-versions"
+url = "https://github.com/protomaps/go-pmtiles/releases/download/v1.31.2/go-pmtiles_1.31.2_Linux_arm64.tar.gz"
+url_api = "https://api.github.com/repos/protomaps/go-pmtiles/releases/assets/486313411"
+
+[tools."github:protomaps/go-pmtiles"."platforms.linux-x64"]
+checksum = "sha256:3ed7dbf4ec2e6dfe5e25b6f70d1ffc932729f93c86db353bf514dd71010a312f"
+checksum_source = "mise-versions"
+url = "https://github.com/protomaps/go-pmtiles/releases/download/v1.31.2/go-pmtiles_1.31.2_Linux_x86_64.tar.gz"
+url_api = "https://api.github.com/repos/protomaps/go-pmtiles/releases/assets/486313332"
+
+[tools."github:protomaps/go-pmtiles"."platforms.macos-arm64"]
+checksum = "sha256:40528f7f616fcbf91207cd48c8fc023d213f6d86c0cbf1f748732803d1880f3d"
+checksum_source = "mise-versions"
+url = "https://github.com/protomaps/go-pmtiles/releases/download/v1.31.2/go-pmtiles-1.31.2_Darwin_arm64.zip"
+url_api = "https://api.github.com/repos/protomaps/go-pmtiles/releases/assets/486313618"
+
+[tools."github:protomaps/go-pmtiles"."platforms.windows-arm64"]
+checksum = "sha256:8780a17453c63af757917a694cbbb50b943db89cc3f1b07e6fd62c1ff8e6963b"
+checksum_source = "mise-versions"
+url = "https://github.com/protomaps/go-pmtiles/releases/download/v1.31.2/go-pmtiles_1.31.2_Windows_arm64.zip"
+url_api = "https://api.github.com/repos/protomaps/go-pmtiles/releases/assets/486313277"
+
+[tools."github:protomaps/go-pmtiles"."platforms.windows-x64"]
+checksum = "sha256:a658baa4d7e55020aef6ca17bd9ff9faa1582671266b36f58c52db0ac8e785a1"
+checksum_source = "mise-versions"
+url = "https://github.com/protomaps/go-pmtiles/releases/download/v1.31.2/go-pmtiles_1.31.2_Windows_x86_64.zip"
+url_api = "https://api.github.com/repos/protomaps/go-pmtiles/releases/assets/486313537"
+
 [[tools."github:wasm-bindgen/wasm-bindgen"]]
 version = "0.2.130"
 backend = "github:wasm-bindgen/wasm-bindgen"

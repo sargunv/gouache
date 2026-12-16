@@ -1,5 +1,5 @@
 import type { Json } from "./expr.ts";
-import { BIOME, DEM, type Layer, OMT, SEA } from "./layer.ts";
+import { BIOMES, DEM, type Layer, OMT, SEA } from "./layer.ts";
 import { boundaries } from "./layers/boundaries.ts";
 import { buildings } from "./layers/buildings.ts";
 import { labels } from "./layers/labels.ts";
@@ -42,17 +42,14 @@ export function style(theme: Theme, base: string): Record<string, Json> {
         attribution:
           '<a href="https://mapterhorn.com/attribution" target="_blank">&copy; Mapterhorn</a>',
       },
-      // Cloud-free satellite imagery: where OpenMapTiles has no land cover,
-      // below zoom 7, its colors tell desert from forest from tundra.
-      [BIOME]: {
-        type: "raster",
-        tiles: [
-          "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_NextGeneration/default/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpeg",
-        ],
-        tileSize: 256,
-        maxzoom: 8,
+      // OpenMapTiles has land cover only from zoom 7; below that, biomes
+      // classified from ESA WorldCover, which scripts/landcover.sh extracts
+      // from a Protomaps planet build.
+      [BIOMES]: {
+        type: "vector",
+        url: `pmtiles://${base}landcover.pmtiles`,
         attribution:
-          '<a href="https://earthobservatory.nasa.gov/features/BlueMarble" target="_blank">NASA Blue Marble</a>',
+          '<a href="https://protomaps.com" target="_blank">Protomaps</a> <a href="https://esa-worldcover.org" target="_blank">&copy; ESA WorldCover</a>',
       },
       // Mapterhorn is land only; Mapzen's terrain tiles have the sea floor.
       // Depth reads at ocean scale only, so a coarse zoom is enough.
@@ -72,9 +69,11 @@ export function style(theme: Theme, base: string): Record<string, Json> {
     glyphs: `${base}fonts/{fontstack}/{range}.pbf`,
     light: {
       anchor: "map",
-      position: [1.15, 210, 35],
+      position: [1.15, 210, 50],
       color: theme.color.light,
       intensity: theme.lightIntensity,
+      // Buildings cast shadows on the street and on each other.
+      "shadow-intensity": theme.shadowIntensity,
     },
     sky: {
       "sky-color": theme.color.sky,
