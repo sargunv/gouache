@@ -35,6 +35,9 @@ pnpm -C demo dev         # or serve the demo from its sources
 - Fonts: Mona Sans and Noto Sans (SIL Open Font License).
 - Icons: [Maki](https://github.com/mapbox/maki) and
   [Temaki](https://github.com/rapideditor/temaki) (CC0).
+- US route shield shapes:
+  [OSM Bright](https://github.com/openmaptiles/osm-bright-gl-style) by MapTiler
+  and OpenMapTiles contributors (CC-BY 4.0).
 
 ## License
 

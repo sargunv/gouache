@@ -4,10 +4,18 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 
 import { iconId, POIS } from "./pois.ts";
+import {
+  BOX,
+  INTERSTATE,
+  PILL,
+  SCALE,
+  type Stretchable,
+  US_HIGHWAY,
+} from "./shields.ts";
 import type { Theme } from "./theme.ts";
 
 // The sprite: POI icons (a white glyph on a circle of the category's color),
-// the road shield, and small marks. Built from Maki and Temaki (CC0) with
+// the route shields (shields.ts), and small marks. Built from Maki and Temaki (CC0) with
 // spreet, at 1x and 2x.
 
 const require = createRequire(import.meta.url);
@@ -61,13 +69,46 @@ function peak(color: string): string {
 </svg>`;
 }
 
-/** The shield: a rounded rectangle that stretches around a road's ref. */
-const SHIELD = { width: 20, height: 18, radius: 4 };
-function shield(fill: string, stroke: string): string {
-  const { width, height, radius } = SHIELD;
+/** A stretchable shield: a rounded box or a pill, outlined. */
+function stretchable(
+  { width, height, radius }: Stretchable,
+  fill: string,
+  stroke: string,
+): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
-<rect x="0.75" y="0.75" width="${width - 1.5}" height="${height - 1.5}" rx="${radius}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>
+<rect x="0.75" y="0.75" width="${width - 1.5}" height="${height - 1.5}" rx="${radius - 0.75}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>
 </svg>`;
+}
+
+/** A 17-pixel-high shield of OSM Bright's, `width` wide, drawn at SCALE. */
+function shaped(width: number, body: string): string {
+  const w = width * SCALE;
+  const h = 17 * SCALE;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${width} 17">
+${body}
+</svg>`;
+}
+
+function interstate(
+  { width, outline, face }: { width: number; outline: string; face: string },
+  mark: string,
+  fill: string,
+): string {
+  return shaped(
+    width,
+    `<path d="${outline}" fill="${mark}"/><path d="${face}" fill="${fill}"/>`,
+  );
+}
+
+function usHighway(
+  { width, outline }: { width: number; outline: string },
+  mark: string,
+  fill: string,
+): string {
+  return shaped(
+    width,
+    `<path d="${outline}" fill="${fill}" stroke="${mark}" stroke-width="1" stroke-linejoin="round"/>`,
+  );
 }
 
 export function buildSprite(theme: Theme, out: string, work: string): void {
@@ -82,7 +123,25 @@ export function buildSprite(theme: Theme, out: string, work: string): void {
   write("poi-maki-airport-transit", poiIcon("maki:airport", theme.poi.transit));
   write("poi-dot", dot(theme.poi.default));
   write("peak", peak(theme.color.labelPeak));
-  write("shield", shield(theme.color.shield, theme.color.roadCasing));
+  const c = theme.color;
+  write("shield", stretchable(BOX, c.shield, c.shieldOutline));
+  write("shield-us-state", stretchable(PILL, c.shield, c.shieldOutline));
+  write(
+    "shield-us-interstate",
+    interstate(INTERSTATE.narrow, c.shieldMark, c.shield),
+  );
+  write(
+    "shield-us-interstate-wide",
+    interstate(INTERSTATE.wide, c.shieldMark, c.shield),
+  );
+  write(
+    "shield-us-highway",
+    usHighway(US_HIGHWAY.narrow, c.shieldMark, c.shield),
+  );
+  write(
+    "shield-us-highway-wide",
+    usHighway(US_HIGHWAY.wide, c.shieldMark, c.shield),
+  );
 
   mkdirSync(dirname(out), { recursive: true });
   for (const [ratio, suffix] of [
@@ -97,17 +156,21 @@ export function buildSprite(theme: Theme, out: string, work: string): void {
         stdio: "inherit",
       },
     );
-    // spreet has no way to mark a stretchable image, so the shield's
-    // stretch zones and content box go into the index here.
+    // spreet has no way to mark a stretchable image, so the stretchable
+    // shields' stretch zones and content boxes go into the index here.
     const index = JSON.parse(readFileSync(`${target}.json`, "utf8"));
-    const entry = index.shield;
-    if (entry) {
-      const r = SHIELD.radius * ratio;
-      const w = SHIELD.width * ratio;
-      const h = SHIELD.height * ratio;
+    for (const [id, { width, height, radius }] of [
+      ["shield", BOX],
+      ["shield-us-state", PILL],
+    ] as const) {
+      const entry = index[id];
+      if (!entry) continue;
+      const r = radius * ratio;
+      const w = width * ratio;
+      const h = height * ratio;
       entry.stretchX = [[r, w - r]];
-      entry.stretchY = [[r, h - r]];
-      entry.content = [r, r * 0.5, w - r, h - r * 0.5];
+      entry.stretchY = [[Math.min(r, h / 2 - 1), Math.max(h - r, h / 2 + 1)]];
+      entry.content = [r, ratio * 2, w - r, h - ratio * 2];
     }
     writeFileSync(`${target}.json`, JSON.stringify(index));
   }

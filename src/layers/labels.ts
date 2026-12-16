@@ -9,6 +9,7 @@ import {
 } from "../expr.ts";
 import { type Layer, omt } from "../layer.ts";
 import { iconId, POIS } from "../pois.ts";
+import { SHAPED } from "../shields.ts";
 import type { PoiCategory, Theme } from "../theme.ts";
 
 // Every label and icon: water names, roads and shields, POIs, places.
@@ -212,59 +213,104 @@ function roadLabels(t: Theme): Layer[] {
         "text-halo-width": 1.1,
       },
     }),
+    ...shieldLabels(t),
+  ];
+}
+
+/** Route shields on motorways, trunks and primaries, by network. */
+function shieldLabels(t: Theme): Layer[] {
+  const c = t.color;
+  const network: Json = ["get", "network"];
+  const shaped: Json = ["in", network, ["literal", SHAPED]];
+  const filter: Json = [
+    "all",
+    classFrom({ motorway: 8, trunk: 9, primary: 11 }),
+    ["has", "ref"],
+    ["<=", ["get", "ref_length"], 6],
+  ];
+  const layout: Record<string, Json> = {
+    "symbol-placement": "line",
+    "symbol-spacing": zoomLinear({ 8: 400, 14: 700 }),
+    // A road on several routes has refs like "4;5": show the first.
+    "text-field": [
+      "let",
+      "ref",
+      ["get", "ref"],
+      [
+        "case",
+        ["in", ";", ["var", "ref"]],
+        ["slice", ["var", "ref"], 0, ["index-of", ";", ["var", "ref"]]],
+        ["var", "ref"],
+      ],
+    ],
+    "text-font": font(t.type.shield, "SemiBold"),
+    "text-size": zoomLinear({ 8: 8.5, 14: 9.5 }),
+    "text-rotation-alignment": "viewport",
+    "icon-rotation-alignment": "viewport",
+    "symbol-sort-key": [
+      "match",
+      ["get", "class"],
+      "motorway",
+      0,
+      "trunk",
+      1,
+      2,
+    ],
+  };
+  return [
     omt("transportation_name", {
       id: "label-shield",
       type: "symbol",
       minzoom: 8,
-      filter: [
-        "all",
-        classFrom({ motorway: 8, trunk: 9, primary: 11 }),
-        ["has", "ref"],
-        ["<=", ["get", "ref_length"], 6],
-      ],
+      filter: ["all", filter, ["!", shaped]],
       layout: {
-        "symbol-placement": "line",
-        "symbol-spacing": [
+        ...layout,
+        "icon-image": [
+          "match",
+          network,
+          "us-state",
+          "shield-us-state",
+          "shield",
+        ],
+        "icon-text-fit": "both",
+        "icon-text-fit-padding": [1, 2, 1, 2],
+      },
+      paint: { "text-color": c.shieldText },
+    }),
+    // The US shields, in their signs' shapes: wider for three digits.
+    omt("transportation_name", {
+      id: "label-shield-us",
+      type: "symbol",
+      minzoom: 8,
+      filter: ["all", filter, shaped],
+      layout: {
+        ...layout,
+        // A size smaller for three digits, which fill the wide shields.
+        "text-size": [
           "interpolate",
           ["linear"],
           ["zoom"],
           8,
-          400,
+          ["case", [">=", ["get", "ref_length"], 3], 7.5, 8.5],
           14,
-          700,
+          ["case", [">=", ["get", "ref_length"], 3], 8.5, 9.5],
         ],
-        // A road on several routes has refs like "4;5": show the first.
-        "text-field": [
-          "let",
-          "ref",
-          ["get", "ref"],
-          [
-            "case",
-            ["in", ";", ["var", "ref"]],
-            ["slice", ["var", "ref"], 0, ["index-of", ";", ["var", "ref"]]],
-            ["var", "ref"],
-          ],
+        "icon-image": [
+          "concat",
+          "shield-",
+          network,
+          ["case", [">=", ["get", "ref_length"], 3], "-wide", ""],
         ],
-        "text-font": font(t.type.shield, "SemiBold"),
-        "text-size": zoomLinear({ 8: 8.5, 14: 9.5 }),
-        "text-rotation-alignment": "viewport",
-        "icon-rotation-alignment": "viewport",
-        "icon-image": "shield",
-        "icon-text-fit": "both",
-        "icon-text-fit-padding": [2, 4, 1, 4],
-        "symbol-sort-key": [
+        // The Interstate's number centers on its face, under the rim's top.
+        "text-offset": [
           "match",
-          ["get", "class"],
-          "motorway",
-          0,
-          "trunk",
-          1,
-          2,
+          network,
+          "us-interstate",
+          ["literal", [0, 0.05]],
+          ["literal", [0, 0]],
         ],
       },
-      paint: {
-        "text-color": c.shieldText,
-      },
+      paint: { "text-color": c.shieldText },
     }),
   ];
 }
