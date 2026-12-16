@@ -1,10 +1,9 @@
 // The page: a map, drawn by one of the engines of engine.ts at a time, and
 // the controls over it, which work the same with each. mln-rs (mlnrs.ts)
-// starts with the page; GL JS (gljs.ts) and Orbis (orbis.ts) are imported
-// only when picked.
+// starts with the page; GL JS (gljs.ts) is imported only when picked.
 //
 // URL parameters:
-//   engine=<key>           the engine: mlnrs (default), gljs or orbis
+//   engine=<key>           the engine: mlnrs (default) or gljs
 //   style=<key|url>        a style of styles.ts, or any style's URL
 //                          (default: the first of styles.ts)
 //   lat, lon, zoom, bearing, pitch
@@ -288,9 +287,7 @@ const options: StartOptions = {
 const map: Promise<MapEngine> =
   engine.key === "gljs"
     ? import("./gljs.ts").then(({ startGlJs }) => startGlJs(options))
-    : engine.key === "orbis"
-      ? import("./orbis.ts").then(({ startOrbis }) => startOrbis(options))
-      : Promise.resolve(startMlnRs(options));
+    : Promise.resolve(startMlnRs(options));
 map.catch((error: unknown) =>
   stop(error instanceof Error ? error.message : String(error)),
 );

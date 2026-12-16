@@ -24,9 +24,7 @@ mln-rs in the browser.
   `GOUACHE_BASE_URL` sets where the sprite, glyphs and land cover are served
   from.
 - `demo/build.sh [--release]`, then `pnpm -C demo dev`: the demo, with the style
-  beside it. `?engine=gljs` or `?engine=orbis` draws it with GL JS or Orbis.
-  `demo/orbis.sh` (which `build.sh` runs) builds the pinned Orbis commit in
-  `.cache/orbis`, on Orbis's own Rust toolchain.
+  beside it. `?engine=gljs` draws it with GL JS.
 - `mise run check`, `mise run fix`: formatters and linters.
 
 ## Invariants
