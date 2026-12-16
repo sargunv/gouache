@@ -18,6 +18,7 @@ lockfile_mode = "merge"
 # Must match the wasm-bindgen crate in Cargo.lock.
 "github:wasm-bindgen/wasm-bindgen" = "0.2.130"
 "aqua:WebAssembly/binaryen" = "133"
+"github:protomaps/go-pmtiles" = "1.31.2"
 
 [deps.pnpm]
 auto = true
@@ -33,9 +34,13 @@ run = "uv run scripts/fonts.py"
 sources = ["fonts/fonts.json", "scripts/fonts.py"]
 outputs = { auto = true }
 
+[tasks.landcover]
+description = "Download the low-zoom land cover into dist/landcover.pmtiles, if missing or with --refresh (needs tippecanoe)"
+run = "scripts/landcover.sh"
+
 [tasks.build]
-description = "Build the style into dist/: style.json, the sprite and the glyphs"
-depends = ["fonts"]
+description = "Build the style into dist/: style.json, the sprite, the glyphs and the land cover"
+depends = ["fonts", "landcover"]
 run = "node src/build.ts"
 
 [tasks.check]

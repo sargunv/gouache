@@ -25,6 +25,8 @@ export interface Theme {
     farmland: string;
     wetland: string;
     sand: string;
+    /** Deserts and other bare ground, at biome scale. */
+    barren: string;
     ice: string;
     rock: string;
     /** Hospitals, schools, universities. */
@@ -42,6 +44,8 @@ export interface Theme {
     building: string;
     /** Roofs at full height. */
     buildingRoof: string;
+    /** Walls at full height: a shade warmer than the roofs, so blocks read as solid. */
+    buildingWall: string;
     buildingOutline: string;
     roadMotorway: string;
     roadMotorwayCasing: string;
@@ -55,8 +59,8 @@ export interface Theme {
     rail: string;
     boundaryCountry: string;
     boundaryState: string;
-    /** Shadows on slopes facing away from the light: a dark version of the
-     * land's own hue, since alpha blending greys a contrasting one. */
+    /** Shadows on slopes facing away from the light: a cool slate, which
+     * the biome colors and the land cover above it tint. */
     hillshadeShadow: string;
     /** Slopes facing the light; warm. */
     hillshadeHighlight: string;
@@ -80,8 +84,9 @@ export interface Theme {
     light: string;
   };
   /**
-   * The land's tint by elevation in meters, below the land cover, as
-   * elevation to color. It fades out toward city zoom.
+   * The uplands' tint by elevation in meters, below the land cover, as
+   * elevation to color; below 600 m it's transparent. It fades in at
+   * regional zoom and out toward city zoom.
    */
   relief: [number, string][];
   /**
@@ -98,6 +103,10 @@ export interface Theme {
   hillshade: number;
   /** The light's intensity on buildings, 0 to 1. */
   lightIntensity: number;
+  /** How dark buildings' shadows are, 0 to 1. */
+  shadowIntensity: number;
+  /** How dark ambient occlusion makes the walls' feet and the ground at them, 0 to 1. */
+  ambientOcclusion: number;
 }
 
 export type PoiCategory =
@@ -129,12 +138,13 @@ export const GOUACHE: Theme = {
     urban: "#f0efeb",
     industrial: "#ebeae6",
     park: "#b6e29c",
-    wood: "#b9e0a0",
-    grass: "#d6edbf",
-    scrub: "#e8ecc6",
-    farmland: "#f2f3dd",
+    wood: "#a9d98e",
+    grass: "#d4eb9f",
+    scrub: "#e2eab0",
+    farmland: "#e9efb9",
     wetland: "#cfe8dc",
     sand: "#fbefcc",
+    barren: "#f6e2dc",
     ice: "#f7fafc",
     rock: "#ebe6dc",
     institution: "#eeebe8",
@@ -146,7 +156,8 @@ export const GOUACHE: Theme = {
     waterway: "#8ed0f4",
     aeroway: "#e6e5e1",
     building: "#e5e3df",
-    buildingRoof: "#ebe8e3",
+    buildingRoof: "#f5f3ef",
+    buildingWall: "#ece7df",
     buildingOutline: "#d6d3ce",
     roadMotorway: "#c3c1bd",
     roadMotorwayCasing: "#a9a6a1",
@@ -160,7 +171,7 @@ export const GOUACHE: Theme = {
     rail: "#c1c3c8",
     boundaryCountry: "#9a8799",
     boundaryState: "#bcaeba",
-    hillshadeShadow: "#1f3a3c",
+    hillshadeShadow: "#2b3550",
     hillshadeHighlight: "#ffeec2",
     hillshadeAccent: "#2c4848",
     labelPlace: "#26262a",
@@ -213,5 +224,7 @@ export const GOUACHE: Theme = {
   },
   roadWidth: 1,
   hillshade: 0.5,
-  lightIntensity: 0.45,
+  lightIntensity: 0.35,
+  shadowIntensity: 0.4,
+  ambientOcclusion: 0.35,
 };

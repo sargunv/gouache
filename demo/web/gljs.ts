@@ -2,9 +2,10 @@
 // Its own controls are off: the page has its own.
 
 import "maplibre-gl/dist/maplibre-gl.css";
-import { Map as GlMap, setWorkerUrl } from "maplibre-gl";
+import { addProtocol, Map as GlMap, setWorkerUrl } from "maplibre-gl";
 // GL JS finds its worker beside its own module, which a bundle moves.
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
+import { Protocol } from "pmtiles";
 
 import {
   cameraOptions,
@@ -14,6 +15,8 @@ import {
 } from "./engine.ts";
 
 setWorkerUrl(workerUrl);
+// The low-zoom land cover is a PMTiles archive, which mln-rs reads itself.
+addProtocol("pmtiles", new Protocol().tile);
 
 export function startGlJs({
   container,

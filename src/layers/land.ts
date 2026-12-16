@@ -1,10 +1,10 @@
 import { withAlpha } from "../color.ts";
 import { fadeIn, fadeInOut, isIn, type Json, zoomLinear } from "../expr.ts";
-import { BIOME, DEM, type Layer, omt } from "../layer.ts";
+import { BIOMES, DEM, type Layer, omt } from "../layer.ts";
 import type { Theme } from "../theme.ts";
 
-// The ground: an elevation tint, land cover, land use, parks and terrain
-// shading. The tint stands in for land cover until OpenMapTiles has it, from
+// The ground: land cover, land use, parks and terrain shading, with a tint of
+// the uplands. Biomes stand in for land cover until OpenMapTiles has it, from
 // zoom 7, and all of it recedes toward city zoom.
 
 /** Grass subclasses drawn as scrub: dry, low or sparse vegetation. */
@@ -41,19 +41,8 @@ export function land(t: Theme): Layer[] {
       type: "background",
       paint: { "background-color": c.land },
     },
-    // Two tints: the whole range, for the atlas look at low zoom, and only
-    // the uplands, which lasts into mountain detail without tinting the
-    // cities, which are mostly low.
-    {
-      id: "relief",
-      type: "color-relief",
-      source: DEM,
-      maxzoom: 12,
-      paint: {
-        "color-relief-color": relief(t.relief),
-        "color-relief-opacity": zoomLinear({ 0: 1, 8: 1, 12: 0 }),
-      },
-    },
+    // A tint of the uplands only, which lasts into mountain detail without
+    // tinting the cities, which are mostly low.
     {
       id: "relief-uplands",
       type: "color-relief",
@@ -67,23 +56,6 @@ export function land(t: Theme): Layer[] {
           ]),
         ),
         "color-relief-opacity": zoomLinear({ 8: 0, 12: 0.9, 13: 0.8, 15: 0 }),
-      },
-    },
-    // The imagery's hue and saturation over the tint, which keeps its
-    // lightness: the land's colors by biome until OpenMapTiles' land cover
-    // takes over.
-    {
-      id: "biome",
-      type: "raster",
-      source: BIOME,
-      maxzoom: 9,
-      paint: {
-        "raster-opacity": zoomLinear({ 0: 1, 6: 1, 8.5: 0 }),
-        "raster-layer-blend": "color",
-        // Desert sand in the imagery is close to orange.
-        "raster-saturation": -0.3,
-        "raster-resampling": "linear",
-        "raster-fade-duration": 0,
       },
     },
     omt("landuse", {
@@ -118,8 +90,10 @@ export function land(t: Theme): Layer[] {
           withAlpha(c.hillshadeAccent, 0.2),
         ],
         "hillshade-exaggeration": zoomLinear({
-          2: t.hillshade,
-          6: t.hillshade * 0.85,
+          // Lighter where the biomes' saturated greens take its shadows.
+          2: t.hillshade * 0.8,
+          6: t.hillshade * 0.6,
+          8: t.hillshade * 0.65,
           10: t.hillshade * 0.9,
           11.5: t.hillshade * 0.72,
           12.5: t.hillshade * 0.65,
@@ -129,9 +103,40 @@ export function land(t: Theme): Layer[] {
         }),
       },
     },
+    // Biomes until OpenMapTiles' land cover takes over, multiplied over the
+    // shaded relief like it.
+    {
+      id: "biomes",
+      type: "fill",
+      source: BIOMES,
+      "source-layer": "landcover",
+      maxzoom: 9,
+      paint: {
+        "fill-color": [
+          "match",
+          ["get", "kind"],
+          "forest",
+          c.wood,
+          "grassland",
+          c.grass,
+          "scrub",
+          c.scrub,
+          "farmland",
+          c.farmland,
+          "barren",
+          c.barren,
+          "urban_area",
+          c.urban,
+          "#ffffff",
+        ],
+        "fill-opacity": zoomLinear({ 0: 1, 7: 1, 9: 0 }),
+        "fill-antialias": false,
+        "fill-layer-blend": "multiply",
+      },
+    },
     // Land cover multiplied over the shaded relief, so the terrain's shadows
     // darken its colors instead of greying them. One layer, since each
-    // blended layer draws offscreen.
+    // blended layer draws offscreen; the biomes hand over to it from zoom 7.
     omt("landcover", {
       id: "landcover",
       type: "fill",
