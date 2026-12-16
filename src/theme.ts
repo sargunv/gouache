@@ -76,6 +76,10 @@ export interface Theme {
     labelPark: string;
     labelHalo: string;
     shield: string;
+    /** The edge of a box or pill shield. */
+    shieldOutline: string;
+    /** The Interstate's rim and the US highway shield's outline. */
+    shieldMark: string;
     shieldText: string;
     sky: string;
     /** Where the sky meets the ground, past the fog. */
@@ -183,6 +187,8 @@ export const GOUACHE: Theme = {
     labelPark: "#3f7140",
     labelHalo: "#fbfaf7",
     shield: "#ffffff",
+    shieldOutline: "#b9b6b0",
+    shieldMark: "#55586b",
     shieldText: "#38373b",
     sky: "#c6dcec",
     horizon: "#f3f1ec",
