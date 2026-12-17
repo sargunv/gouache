@@ -170,7 +170,7 @@ dependencies = [
  "serde",
  "serde_json",
  "smoothutf8",
- "thiserror",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -330,18 +330,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "460fbee9c2c2f33933d720630a6a0bac33ba7053db5344fac858d4b8952d77d5"
 
 [[package]]
-name = "csscolorparser"
-version = "0.9.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b3c89b58e3eb25afa9d30ccc8ab8ca2b9b1d3158659b061af1d58ec9bd57feab"
-dependencies = [
- "num-traits",
- "phf",
- "serde",
- "uncased",
-]
-
-[[package]]
 name = "der"
 version = "0.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -454,29 +442,18 @@ dependencies = [
 ]
 
 [[package]]
-name = "fallible-iterator"
-version = "0.3.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2acce4a10f12dc2fb14a218589d4f1f62ef011b2d0cc4b3cb1bba8e94da14649"
-
-[[package]]
-name = "fallible-streaming-iterator"
-version = "0.1.9"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7360491ce676a36bf9bb3c56c1aa791658183a54d2744120f27285738d90465a"
-
-[[package]]
 name = "fast-mvt"
-version = "0.7.3"
+version = "0.8.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "852aa4708f6b1b09274ac76f91faa312ce7ff736ac458f41cb9ac1f5329c2933"
+checksum = "c22f09443fe017cce60faf6750511b6084eee628e21af9d028c1c389e59d9089"
 dependencies = [
  "buffa",
  "foldhash 0.2.0",
  "geo-types",
+ "hashbrown 0.17.1",
  "serde",
  "serde_json",
- "thiserror",
+ "thiserror 2.0.21",
  "usize_cast",
 ]
 
@@ -488,15 +465,14 @@ checksum = "4f551b382f601850b4f57052d064d1c60dca971aeee4ccb40ac103b87f766640"
 
 [[package]]
 name = "fastpfor"
-version = "0.9.1"
+version = "0.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f2434ebf43a2a3513a89c26990d3d5f3e3799d6c83ebc7a76ee2a5d814828d8c"
+checksum = "eb508e388f7f6b090ffd635b835c9f72247f1e698787166e80dec9836976feb3"
 dependencies = [
  "bytemuck",
- "bytes",
  "num-traits",
- "thiserror",
- "wide 0.7.33",
+ "thiserror 2.0.21",
+ "wide",
 ]
 
 [[package]]
@@ -545,9 +521,9 @@ dependencies = [
 
 [[package]]
 name = "float_next_after"
-version = "2.0.0"
+version = "1.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "37007738a80ea34f969af54a3390dd72cacdef654974cfd449c9f6f72dbaac10"
+checksum = "8bf7cc16383c4b8d58b9905a8509f02926ce3058053c056376248d958c9df1e8"
 
 [[package]]
 name = "foldhash"
@@ -584,15 +560,6 @@ name = "foreign-types-shared"
 version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "00b0228411908ca8685dba7fc2cdd70ec9990a6e753e89b6ac91a84c40fbaf4b"
-
-[[package]]
-name = "fsst-rs"
-version = "0.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e5913457b566e8b6b401c99cd6eb4f32bfe9ce19e34f9790d39b019ec00c65db"
-dependencies = [
- "rustc-hash 2.1.3",
-]
 
 [[package]]
 name = "funty"
@@ -653,24 +620,24 @@ dependencies = [
 ]
 
 [[package]]
-name = "geo"
-version = "0.33.1"
+name = "geo-index"
+version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "30eb1fdc57c1e5cfd11826fe0caec4b9dc7901f3758263bb506228d88c8d9e9a"
+checksum = "bfff90b0f9cfdb74b7a1e381d0349b641b2b78c5798d281bc9c8c7cef8ce47d3"
 dependencies = [
- "earcut",
+ "bytemuck",
  "float_next_after",
- "geo-types",
- "geographiclib-rs",
- "i_overlay",
- "log",
+ "geo-traits",
  "num-traits",
- "rand",
- "rand_pcg",
- "robust",
- "rstar 0.12.2",
- "sif-itree",
+ "thiserror 1.0.69",
+ "tinyvec",
 ]
+
+[[package]]
+name = "geo-straight-skeleton"
+version = "0.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0fa81297af607f4dfc27767c772b82022282574b739bcf126751a568ff50db56"
 
 [[package]]
 name = "geo-traits"
@@ -696,16 +663,7 @@ dependencies = [
  "rstar 0.8.4",
  "rstar 0.9.3",
  "serde",
- "thiserror",
-]
-
-[[package]]
-name = "geographiclib-rs"
-version = "0.2.7"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c5a7f08910fd98737a6eda7568e7c5e645093e073328eeef49758cfe8b0489c7"
-dependencies = [
- "libm",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -718,7 +676,7 @@ dependencies = [
  "log",
  "serde",
  "serde_json",
- "thiserror",
+ "thiserror 2.0.21",
  "tinyvec",
 ]
 
@@ -767,12 +725,13 @@ name = "gouache-demo"
 version = "0.0.0"
 dependencies = [
  "js-sys",
- "mln-rs-gestures",
- "mln-rs-map",
- "mln-rs-runtime",
- "mln-rs-util",
- "mln-rs-web-host",
- "parking_lot",
+ "mln-rs-builtins",
+ "mln-rs-engine",
+ "mln-rs-gl",
+ "mln-rs-style",
+ "mln-rs-webgpu",
+ "tracing",
+ "tracing-log",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
@@ -788,7 +747,7 @@ dependencies = [
  "hashbrown 0.16.1",
  "log",
  "presser",
- "thiserror",
+ "thiserror 2.0.21",
  "windows",
 ]
 
@@ -931,25 +890,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
 
 [[package]]
-name = "hilbert_2d"
-version = "1.1.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "705f81e042b11734af35c701c7f6b65f8a968a430621fa2c95e72e27f9f8be5c"
-
-[[package]]
 name = "hotpath"
-version = "0.31.3"
+version = "0.33.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f41c413153d29c7665f7a1a21b1fed9816c9be794fc7e58f48d420ce3e60b403"
+checksum = "d5652e0290d1c98497b65ca4205d2b8ae06868145ee46e27359f5ace137a00bc"
 dependencies = [
  "hotpath-macros",
 ]
 
 [[package]]
 name = "hotpath-macros"
-version = "0.31.3"
+version = "0.33.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "183e2530804a17d4aeef73a9d613a6977ad220cc11a1cd9312b9b6e52852ead4"
+checksum = "fee0be156154847eeb16120b5e7ec0018203cff36253ff6593de649a9cef4d5f"
 
 [[package]]
 name = "http"
@@ -975,24 +928,24 @@ checksum = "df3b46402a9d5adb4c86a0cf463f42e19994e3ee891101b1841f30a545cb49a9"
 
 [[package]]
 name = "i_float"
-version = "1.16.0"
+version = "5.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "813145bb0ad5b60f55cbbf3c74cdceda1c0a9d253b35c4cc36ae0df7887cb78f"
+checksum = "9ecaff1ce29bcacd72cdf581ba6fce636ef4c4e0b2da7e7846dd0137d98141e2"
 dependencies = [
  "libm",
 ]
 
 [[package]]
 name = "i_key_sort"
-version = "0.10.3"
+version = "0.12.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d73d122b937fca067feb0ad74f62388920272b27c356d4df2d0cfdd59e044cf0"
+checksum = "14269ee362009550495e20650ff3c2bca14a8147fe251e216760381ffed90b6f"
 
 [[package]]
 name = "i_overlay"
-version = "4.5.2"
+version = "9.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8dd314b4668e2b3a12508f2e125558c82a6c0a8636fa5107a900f79ce414e450"
+checksum = "a30d80d539888b17422f35c3a7d9ab85d535975860c91cca17d01d24616bc363"
 dependencies = [
  "i_float",
  "i_key_sort",
@@ -1002,18 +955,18 @@ dependencies = [
 
 [[package]]
 name = "i_shape"
-version = "1.18.0"
+version = "5.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bfa9eac533d7509a8ab87672b60ac610c17240f9ea4851d26227689fdfe349c8"
+checksum = "fa1878f91ef7921feaf1b2346253ebc5e661878b22d5715195c1d5dcf0f20ae5"
 dependencies = [
  "i_float",
 ]
 
 [[package]]
 name = "i_tree"
-version = "0.18.0"
+version = "0.20.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4804bdc1dc124eb7e1aa9e144ecc04096bcf787a10a15fa44af682b51f0f6cce"
+checksum = "048af31de955890c62a8506fec511335a5089e91e1c516537add16f96c507d84"
 
 [[package]]
 name = "icu_casemap"
@@ -1355,7 +1308,7 @@ dependencies = [
  "jni-sys",
  "log",
  "simd_cesu8",
- "thiserror",
+ "thiserror 2.0.21",
  "walkdir",
  "windows-link",
 ]
@@ -1436,17 +1389,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b6d2cec3eae94f9f509c767b45932f1ada8350c4bdb85af2fcab4a3c14807981"
 
 [[package]]
-name = "libsqlite3-sys"
-version = "0.39.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "14a5f01b87b92705d07b433c06f96cbc764637d81a0bffb5734ce17cf0f9a2b3"
-dependencies = [
- "cc",
- "pkg-config",
- "vcpkg",
-]
-
-[[package]]
 name = "linux-raw-sys"
 version = "0.12.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1486,15 +1428,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
 
 [[package]]
-name = "memmap2"
-version = "0.9.12"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6b0ca1155a9ecc25aa12e8313a119f32edf0255fea2f44839c4ac0a12b2ac157"
-dependencies = [
- "libc",
-]
-
-[[package]]
 name = "miniz_oxide"
 version = "0.8.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1515,26 +1448,139 @@ dependencies = [
 ]
 
 [[package]]
-name = "mln-rs-conversion"
-version = "0.0.13"
-source = "git+https://github.com/louwers/mln-rs?rev=16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175#16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175"
+name = "mln-rs-builtins"
+version = "0.0.26"
+source = "git+https://github.com/louwers/mln-rs?rev=8841c73a136153f7a7b548a71656200b17c4c4b4#8841c73a136153f7a7b548a71656200b17c4c4b4"
 dependencies = [
- "foldhash 0.2.0",
+ "bytemuck",
+ "earcut",
+ "geo-index",
+ "geo-straight-skeleton",
+ "geo-types",
  "geojson",
- "mln-rs-feature",
- "serde",
+ "glam",
+ "half",
+ "js-sys",
+ "mln-rs-engine",
+ "mln-rs-gfx",
+ "mln-rs-style",
+ "mln-rs-wire",
+ "parking_lot",
  "serde_json",
- "serde_json_borrow",
- "thiserror",
+ "smallvec",
+ "thiserror 2.0.21",
+ "tracing",
 ]
 
 [[package]]
-name = "mln-rs-expression"
-version = "0.0.13"
-source = "git+https://github.com/louwers/mln-rs?rev=16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175#16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175"
+name = "mln-rs-engine"
+version = "0.0.26"
+source = "git+https://github.com/louwers/mln-rs?rev=8841c73a136153f7a7b548a71656200b17c4c4b4#8841c73a136153f7a7b548a71656200b17c4c4b4"
+dependencies = [
+ "ab_glyph_rasterizer",
+ "block2",
+ "buffa",
+ "bytemuck",
+ "bytes",
+ "etagere",
+ "fast-mvt",
+ "flate2",
+ "geo-index",
+ "geo-types",
+ "geojson",
+ "glam",
+ "harfrust",
+ "hashlink",
+ "httpdate",
+ "i_overlay",
+ "image-webp",
+ "jni",
+ "js-sys",
+ "libc",
+ "mln-rs-gfx",
+ "mln-rs-gl",
+ "mln-rs-plugin",
+ "mln-rs-style",
+ "mln-rs-webgpu",
+ "mln-rs-wire",
+ "mlt-core",
+ "objc2",
+ "objc2-core-foundation",
+ "objc2-foundation",
+ "objc2-quartz-core",
+ "parking_lot",
+ "percent-encoding",
+ "pmtiles",
+ "png",
+ "rustls",
+ "serde_json",
+ "skrifa",
+ "smallvec",
+ "thiserror 2.0.21",
+ "tracing",
+ "unicode-bidi",
+ "unicode-linebreak",
+ "unicode-properties",
+ "ureq",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "wgpu",
+ "windows-sys 0.61.2",
+ "wuff",
+ "zune-jpeg",
+]
+
+[[package]]
+name = "mln-rs-gfx"
+version = "0.0.26"
+source = "git+https://github.com/louwers/mln-rs?rev=8841c73a136153f7a7b548a71656200b17c4c4b4#8841c73a136153f7a7b548a71656200b17c4c4b4"
+dependencies = [
+ "bytemuck",
+ "foldhash 0.2.0",
+ "js-sys",
+ "parking_lot",
+ "raw-window-handle",
+ "slotmap",
+ "thiserror 2.0.21",
+ "tracing",
+ "web-sys",
+]
+
+[[package]]
+name = "mln-rs-gl"
+version = "0.0.26"
+source = "git+https://github.com/louwers/mln-rs?rev=8841c73a136153f7a7b548a71656200b17c4c4b4#8841c73a136153f7a7b548a71656200b17c4c4b4"
+dependencies = [
+ "bytemuck",
+ "glow",
+ "js-sys",
+ "khronos-egl",
+ "libc",
+ "libloading",
+ "mln-rs-gfx",
+ "parking_lot",
+ "raw-window-handle",
+ "tracing",
+ "wasm-bindgen",
+ "web-sys",
+ "windows",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "mln-rs-plugin"
+version = "0.0.26"
+source = "git+https://github.com/louwers/mln-rs?rev=8841c73a136153f7a7b548a71656200b17c4c4b4#8841c73a136153f7a7b548a71656200b17c4c4b4"
+
+[[package]]
+name = "mln-rs-style"
+version = "0.0.26"
+source = "git+https://github.com/louwers/mln-rs?rev=8841c73a136153f7a7b548a71656200b17c4c4b4#8841c73a136153f7a7b548a71656200b17c4c4b4"
 dependencies = [
  "cheap-ruler",
  "fixed_decimal",
+ "foldhash 0.2.0",
  "geo-types",
  "geojson",
  "icu_collator",
@@ -1545,519 +1591,72 @@ dependencies = [
  "icu_provider",
  "jni",
  "js-sys",
- "mln-rs-conversion",
- "mln-rs-feature",
- "mln-rs-geometry",
- "mln-rs-math",
- "mln-rs-style-types",
- "mln-rs-text",
- "mln-rs-tile",
- "mln-rs-tile-id",
- "mln-rs-util",
- "mln-rs-vec-map",
+ "libc",
+ "mln-rs-style-derive",
  "mln-rs-wire",
  "objc2",
  "objc2-foundation",
  "parking_lot",
  "serde",
  "serde_json",
+ "serde_json_borrow",
  "smallvec",
- "thiserror",
+ "thiserror 2.0.21",
+ "tracing",
+ "unicode-properties",
  "wasm-bindgen",
+ "web-time",
  "writeable",
 ]
 
 [[package]]
-name = "mln-rs-feature"
-version = "0.0.13"
-source = "git+https://github.com/louwers/mln-rs?rev=16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175#16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175"
+name = "mln-rs-style-derive"
+version = "0.0.26"
+source = "git+https://github.com/louwers/mln-rs?rev=8841c73a136153f7a7b548a71656200b17c4c4b4#8841c73a136153f7a7b548a71656200b17c4c4b4"
 dependencies = [
- "geo-types",
- "geojson",
- "mln-rs-vec-map",
- "mln-rs-wire",
- "serde_json",
-]
-
-[[package]]
-name = "mln-rs-frame-pacer"
-version = "0.0.13"
-source = "git+https://github.com/louwers/mln-rs?rev=16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175#16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175"
-dependencies = [
- "libc",
- "mln-rs-util",
- "objc2",
- "objc2-core-foundation",
- "objc2-foundation",
- "objc2-quartz-core",
- "parking_lot",
-]
-
-[[package]]
-name = "mln-rs-geojson-vt"
-version = "0.0.13"
-source = "git+https://github.com/louwers/mln-rs?rev=16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175#16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175"
-dependencies = [
- "foldhash 0.2.0",
- "geo-traits",
- "geo-types",
- "mln-rs-feature",
- "mln-rs-geometry",
-]
-
-[[package]]
-name = "mln-rs-geometry"
-version = "0.0.13"
-source = "git+https://github.com/louwers/mln-rs?rev=16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175#16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175"
-dependencies = [
- "geo-types",
- "mln-rs-wire",
-]
-
-[[package]]
-name = "mln-rs-gestures"
-version = "0.0.13"
-source = "git+https://github.com/louwers/mln-rs?rev=16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175#16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175"
-dependencies = [
- "mln-rs-map",
- "mln-rs-util",
- "parking_lot",
- "thiserror",
-]
-
-[[package]]
-name = "mln-rs-gfx"
-version = "0.0.13"
-source = "git+https://github.com/louwers/mln-rs?rev=16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175#16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175"
-dependencies = [
- "bytemuck",
- "mln-rs-geometry",
- "mln-rs-style-types",
- "mln-rs-tile-id",
- "mln-rs-util",
- "mln-rs-vec-map",
- "mln-rs-wire",
- "raw-window-handle",
- "slotmap",
- "thiserror",
-]
-
-[[package]]
-name = "mln-rs-gl"
-version = "0.0.13"
-source = "git+https://github.com/louwers/mln-rs?rev=16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175#16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175"
-dependencies = [
- "bytemuck",
- "glow",
- "js-sys",
- "khronos-egl",
- "libc",
- "libloading",
- "mln-rs-gfx",
- "mln-rs-tile-id",
- "mln-rs-util",
- "parking_lot",
- "raw-window-handle",
- "wasm-bindgen",
- "web-sys",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "mln-rs-image"
-version = "0.0.13"
-source = "git+https://github.com/louwers/mln-rs?rev=16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175#16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175"
-dependencies = [
- "flate2",
- "image-webp",
- "js-sys",
- "mln-rs-util",
- "png",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "web-sys",
- "zune-jpeg",
-]
-
-[[package]]
-name = "mln-rs-kdbush"
-version = "0.0.13"
-source = "git+https://github.com/louwers/mln-rs?rev=16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175#16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175"
-
-[[package]]
-name = "mln-rs-map"
-version = "0.0.13"
-source = "git+https://github.com/louwers/mln-rs?rev=16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175#16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175"
-dependencies = [
- "geo-types",
- "geojson",
- "mln-rs-feature",
- "mln-rs-geometry",
- "mln-rs-map-types",
- "mln-rs-math",
- "mln-rs-renderer",
- "mln-rs-sprite",
- "mln-rs-storage",
- "mln-rs-style",
- "mln-rs-style-types",
- "mln-rs-text",
- "mln-rs-tile-id",
- "mln-rs-util",
- "parking_lot",
- "serde_json",
-]
-
-[[package]]
-name = "mln-rs-map-types"
-version = "0.0.13"
-source = "git+https://github.com/louwers/mln-rs?rev=16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175#16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175"
-dependencies = [
- "mln-rs-geometry",
- "mln-rs-math",
- "mln-rs-style-types",
- "mln-rs-tile-id",
- "mln-rs-util",
- "mln-rs-wire",
- "thiserror",
-]
-
-[[package]]
-name = "mln-rs-math"
-version = "0.0.13"
-source = "git+https://github.com/louwers/mln-rs?rev=16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175#16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175"
-
-[[package]]
-name = "mln-rs-polylabel"
-version = "0.0.13"
-source = "git+https://github.com/louwers/mln-rs?rev=16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175#16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175"
-dependencies = [
- "mln-rs-geometry",
-]
-
-[[package]]
-name = "mln-rs-renderer"
-version = "0.0.13"
-source = "git+https://github.com/louwers/mln-rs?rev=16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175#16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175"
-dependencies = [
- "bytemuck",
- "earcut",
- "etagere",
- "geo-types",
- "glam",
- "mln-rs-expression",
- "mln-rs-feature",
- "mln-rs-geometry",
- "mln-rs-gfx",
- "mln-rs-image",
- "mln-rs-map-types",
- "mln-rs-math",
- "mln-rs-polylabel",
- "mln-rs-storage",
- "mln-rs-style",
- "mln-rs-style-types",
- "mln-rs-text",
- "mln-rs-tile",
- "mln-rs-tile-id",
- "mln-rs-util",
- "mln-rs-vec-map",
- "mln-rs-wire",
- "parking_lot",
- "smallvec",
-]
-
-[[package]]
-name = "mln-rs-runtime"
-version = "0.0.13"
-source = "git+https://github.com/louwers/mln-rs?rev=16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175#16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175"
-dependencies = [
- "geo-types",
- "geojson",
- "js-sys",
- "mln-rs-conversion",
- "mln-rs-feature",
- "mln-rs-frame-pacer",
- "mln-rs-gestures",
- "mln-rs-gfx",
- "mln-rs-gl",
- "mln-rs-map",
- "mln-rs-math",
- "mln-rs-renderer",
- "mln-rs-storage",
- "mln-rs-storage-offline",
- "mln-rs-style",
- "mln-rs-style-types",
- "mln-rs-system-fonts",
- "mln-rs-text",
- "mln-rs-tile-id",
- "mln-rs-util",
- "mln-rs-web-host",
- "mln-rs-webgpu",
- "parking_lot",
- "serde_json",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "web-sys",
- "wgpu",
-]
-
-[[package]]
-name = "mln-rs-sprite"
-version = "0.0.13"
-source = "git+https://github.com/louwers/mln-rs?rev=16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175#16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175"
-dependencies = [
- "mln-rs-geometry",
- "mln-rs-image",
- "mln-rs-storage",
- "mln-rs-style-types",
- "mln-rs-util",
- "serde_json",
-]
-
-[[package]]
-name = "mln-rs-storage"
-version = "0.0.13"
-source = "git+https://github.com/louwers/mln-rs?rev=16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175#16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175"
-dependencies = [
- "block2",
- "bytes",
- "geo-types",
- "geojson",
- "jni",
- "js-sys",
- "mln-rs-feature",
- "mln-rs-util",
- "mln-rs-vec-map",
- "objc2",
- "objc2-foundation",
- "parking_lot",
- "percent-encoding",
- "pmtiles",
- "rusqlite",
- "rustls",
- "serde_json",
- "thiserror",
- "ureq",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "web-sys",
-]
-
-[[package]]
-name = "mln-rs-storage-offline"
-version = "0.0.13"
-source = "git+https://github.com/louwers/mln-rs?rev=16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175#16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175"
-dependencies = [
- "mln-rs-feature",
- "mln-rs-renderer",
- "mln-rs-storage",
- "mln-rs-style",
- "mln-rs-style-types",
- "mln-rs-text",
- "mln-rs-tile-id",
- "mln-rs-util",
- "mln-rs-vec-map",
-]
-
-[[package]]
-name = "mln-rs-style"
-version = "0.0.13"
-source = "git+https://github.com/louwers/mln-rs?rev=16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175#16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175"
-dependencies = [
- "geo-types",
- "geojson",
- "mln-rs-conversion",
- "mln-rs-expression",
- "mln-rs-feature",
- "mln-rs-geojson-vt",
- "mln-rs-image",
- "mln-rs-map-types",
- "mln-rs-math",
- "mln-rs-storage",
- "mln-rs-style-types",
- "mln-rs-supercluster",
- "mln-rs-text",
- "mln-rs-tile-id",
- "mln-rs-util",
- "mln-rs-vec-map",
- "mln-rs-wire",
- "parking_lot",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "mln-rs-style-types"
-version = "0.0.13"
-source = "git+https://github.com/louwers/mln-rs?rev=16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175#16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175"
-dependencies = [
- "mln-rs-feature",
- "mln-rs-math",
- "mln-rs-util",
- "mln-rs-vec-map",
- "mln-rs-wire",
-]
-
-[[package]]
-name = "mln-rs-supercluster"
-version = "0.0.13"
-source = "git+https://github.com/louwers/mln-rs?rev=16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175#16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175"
-dependencies = [
- "foldhash 0.2.0",
- "geo-types",
- "mln-rs-feature",
- "mln-rs-geometry",
- "mln-rs-kdbush",
-]
-
-[[package]]
-name = "mln-rs-system-fonts"
-version = "0.0.13"
-source = "git+https://github.com/louwers/mln-rs?rev=16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175#16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175"
-dependencies = [
- "jni",
- "libloading",
- "memmap2",
- "mln-rs-text",
- "mln-rs-util",
- "objc2-core-foundation",
- "objc2-core-text",
- "parking_lot",
- "skrifa",
- "sys-locale",
- "windows",
- "windows-core",
-]
-
-[[package]]
-name = "mln-rs-text"
-version = "0.0.13"
-source = "git+https://github.com/louwers/mln-rs?rev=16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175#16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175"
-dependencies = [
- "ab_glyph_rasterizer",
- "buffa",
- "flate2",
- "harfrust",
- "js-sys",
- "mln-rs-math",
- "mln-rs-style-types",
- "mln-rs-util",
- "mln-rs-vec-map",
- "mln-rs-wire",
- "parking_lot",
- "skrifa",
- "thiserror",
- "unicode-bidi",
- "unicode-properties",
- "wasm-bindgen",
- "web-sys",
- "wuff",
-]
-
-[[package]]
-name = "mln-rs-tile"
-version = "0.0.13"
-source = "git+https://github.com/louwers/mln-rs?rev=16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175#16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175"
-dependencies = [
- "fast-mvt",
- "geo-types",
- "i_overlay",
- "mln-rs-feature",
- "mln-rs-geometry",
- "mln-rs-math",
- "mln-rs-tile-id",
- "mln-rs-util",
- "mln-rs-wire",
- "mlt-core",
- "parking_lot",
- "thiserror",
-]
-
-[[package]]
-name = "mln-rs-tile-id"
-version = "0.0.13"
-source = "git+https://github.com/louwers/mln-rs?rev=16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175#16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175"
-dependencies = [
- "mln-rs-feature",
- "mln-rs-geometry",
- "mln-rs-math",
- "mln-rs-util",
- "mln-rs-wire",
-]
-
-[[package]]
-name = "mln-rs-util"
-version = "0.0.13"
-source = "git+https://github.com/louwers/mln-rs?rev=16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175#16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175"
-dependencies = [
- "bytemuck",
- "csscolorparser",
- "flate2",
- "foldhash 0.2.0",
- "geo-types",
- "httpdate",
- "js-sys",
- "mln-rs-feature",
- "mln-rs-geometry",
- "mln-rs-math",
- "mln-rs-wire",
- "parking_lot",
- "thiserror",
- "unicode-properties",
- "web-time",
-]
-
-[[package]]
-name = "mln-rs-vec-map"
-version = "0.0.13"
-source = "git+https://github.com/louwers/mln-rs?rev=16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175#16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175"
-dependencies = [
- "mln-rs-wire",
-]
-
-[[package]]
-name = "mln-rs-web-host"
-version = "0.0.13"
-source = "git+https://github.com/louwers/mln-rs?rev=16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175#16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175"
-dependencies = [
- "js-sys",
- "mln-rs-renderer",
- "mln-rs-text",
- "mln-rs-util",
- "parking_lot",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "web-sys",
+ "proc-macro-crate",
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
 ]
 
 [[package]]
 name = "mln-rs-webgpu"
-version = "0.0.13"
-source = "git+https://github.com/louwers/mln-rs?rev=16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175#16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175"
+version = "0.0.26"
+source = "git+https://github.com/louwers/mln-rs?rev=8841c73a136153f7a7b548a71656200b17c4c4b4#8841c73a136153f7a7b548a71656200b17c4c4b4"
 dependencies = [
+ "js-sys",
  "mln-rs-gfx",
- "mln-rs-util",
- "mln-rs-vec-map",
  "parking_lot",
  "pollster",
+ "tracing",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "web-time",
  "wgpu",
 ]
 
 [[package]]
 name = "mln-rs-wire"
-version = "0.0.13"
-source = "git+https://github.com/louwers/mln-rs?rev=16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175#16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175"
+version = "0.0.26"
+source = "git+https://github.com/louwers/mln-rs?rev=8841c73a136153f7a7b548a71656200b17c4c4b4#8841c73a136153f7a7b548a71656200b17c4c4b4"
 dependencies = [
+ "bytemuck",
+ "foldhash 0.2.0",
  "geo-types",
  "glam",
+ "js-sys",
  "mln-rs-wire-derive",
  "parking_lot",
+ "web-sys",
 ]
 
 [[package]]
 name = "mln-rs-wire-derive"
-version = "0.0.13"
-source = "git+https://github.com/louwers/mln-rs?rev=16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175#16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175"
+version = "0.0.26"
+source = "git+https://github.com/louwers/mln-rs?rev=8841c73a136153f7a7b548a71656200b17c4c4b4#8841c73a136153f7a7b548a71656200b17c4c4b4"
 dependencies = [
+ "proc-macro-crate",
  "proc-macro2",
  "quote",
  "syn 2.0.119",
@@ -2065,22 +1664,18 @@ dependencies = [
 
 [[package]]
 name = "mlt-core"
-version = "0.22.2"
+version = "0.26.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b88c217d3f4c3be17490693b242a8fb77d6cfe37929c07b5c4abcc2e4df9175a"
+checksum = "7661cb09e0b13515017c4379abe73f37d18348aaf40389e4744aa9cb8b2f9ac7"
 dependencies = [
  "bitvec",
- "bytemuck",
  "compact_str",
  "derive-debug",
  "enum_dispatch",
  "fast-mvt",
  "fastpfor",
- "fsst-rs",
- "geo",
  "geo-types",
  "hex",
- "hilbert_2d",
  "hotpath",
  "integer-encoding",
  "num-traits",
@@ -2089,11 +1684,9 @@ dependencies = [
  "serde",
  "serde_json",
  "strum",
- "thiserror",
- "union-find",
+ "thiserror 2.0.21",
  "usize_cast",
- "wide 1.7.1",
- "xxhash-rust",
+ "wide",
  "zigzag",
 ]
 
@@ -2119,7 +1712,7 @@ dependencies = [
  "once_cell",
  "rustc-hash 1.1.0",
  "spirv",
- "thiserror",
+ "thiserror 2.0.21",
  "unicode-ident",
 ]
 
@@ -2132,7 +1725,7 @@ dependencies = [
  "hashbrown 0.17.1",
  "indexmap",
  "rustc-hash 1.1.0",
- "thiserror",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -2240,22 +1833,10 @@ version = "0.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e022c9d066895efa1345f8e33e584b9f958da2fd4cd116792e15e07e4720a807"
 dependencies = [
- "bitflags",
  "dispatch2",
  "objc2",
  "objc2-core-foundation",
  "objc2-io-surface",
-]
-
-[[package]]
-name = "objc2-core-text"
-version = "0.3.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0cde0dfb48d25d2b4862161a4d5fcc0e3c24367869ad306b0c9ec0073bfed92d"
-dependencies = [
- "bitflags",
- "objc2-core-foundation",
- "objc2-core-graphics",
 ]
 
 [[package]]
@@ -2416,51 +1997,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
 
 [[package]]
-name = "phf"
-version = "0.14.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "010378780309880b08997fae13be7834dba947d36393bd372f2b1556deb2a2f6"
-dependencies = [
- "phf_macros",
- "phf_shared",
- "serde",
-]
-
-[[package]]
-name = "phf_generator"
-version = "0.14.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "aeb62e0959d5a1bebc965f4d15d9e2b7cea002b6b0f5ba8cde6cc26738467100"
-dependencies = [
- "fastrand",
- "phf_shared",
-]
-
-[[package]]
-name = "phf_macros"
-version = "0.14.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5fa8d0ca26d424d27630da600c6624696e7dec8bf7b3b492b383c5dc49e5e085"
-dependencies = [
- "phf_generator",
- "phf_shared",
- "proc-macro2",
- "quote",
- "syn 2.0.119",
- "uncased",
-]
-
-[[package]]
-name = "phf_shared"
-version = "0.14.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c6fd9027e2d9319be6349febd1db4e8d02aa544921200c9b777720ac34a3aa89"
-dependencies = [
- "siphasher",
- "uncased",
-]
-
-[[package]]
 name = "pin-project-lite"
 version = "0.2.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2482,7 +2018,7 @@ dependencies = [
  "fast_hilbert",
  "flate2",
  "integer-encoding",
- "thiserror",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -2588,30 +2124,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "dc33ff2d4973d518d823d61aa239014831e521c75da58e3df4840d3f47749d09"
 
 [[package]]
-name = "rand"
-version = "0.10.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8f6fa277c67e6ea590466f04c3fe82cb509f0864fe470643e5570de9514a9b11"
-dependencies = [
- "rand_core",
-]
-
-[[package]]
-name = "rand_core"
-version = "0.10.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "63b8176103e19a2643978565ca18b50549f6101881c443590420e4dc998a3c69"
-
-[[package]]
-name = "rand_pcg"
-version = "0.10.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "caa0f4137e1c0a72f4c651489402276c8e8e1cf081f3b0ba156d2cbeef09e86a"
-dependencies = [
- "rand_core",
-]
-
-[[package]]
 name = "range-alloc"
 version = "0.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2685,21 +2197,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "robust"
-version = "1.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4e27ee8bb91ca0adcf0ecb116293afa12d393f9c2b9b9cd54d33e8078fe19839"
-
-[[package]]
-name = "rsqlite-vfs"
-version = "0.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "353b74f9810d5b085b6c42c9d86a5f0fdb795553235cdd48753b32e3809d18a7"
-dependencies = [
- "thiserror",
-]
-
-[[package]]
 name = "rstar"
 version = "0.8.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2770,21 +2267,6 @@ dependencies = [
  "num-traits",
  "serde",
  "smallvec",
-]
-
-[[package]]
-name = "rusqlite"
-version = "0.41.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "da9bba6f3506135e120a6586df05be18b48d18896600646a4bec8f993d91a594"
-dependencies = [
- "bitflags",
- "fallible-iterator",
- "fallible-streaming-iterator",
- "hashlink",
- "libsqlite3-sys",
- "smallvec",
- "sqlite-wasm-rs",
 ]
 
 [[package]]
@@ -2906,15 +2388,6 @@ name = "ryu"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9774ba4a74de5f7b1c1451ed6cd5285a32eddb5cccb8cc655a4e50009e06477f"
-
-[[package]]
-name = "safe_arch"
-version = "0.7.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "96b02de82ddbe1b636e6170c21be622223aea188ef2e139be0a5b219ec215323"
-dependencies = [
- "bytemuck",
-]
 
 [[package]]
 name = "safe_arch"
@@ -3040,12 +2513,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
 
 [[package]]
-name = "sif-itree"
-version = "0.4.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d7f45b8998ced5134fb1d75732c77842a3e888f19c1ff98481822e8fbfbf930b"
-
-[[package]]
 name = "simd-adler32"
 version = "0.3.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3066,12 +2533,6 @@ name = "simdutf8"
 version = "0.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e3a9fe34e3e7a50316060351f37187a3f546bce95496156754b601a5fa71b76e"
-
-[[package]]
-name = "siphasher"
-version = "1.0.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "33f4fe9184a62d842c9ef383018f3306d8ba224fd9d836f56d7288308847c256"
 
 [[package]]
 name = "skrifa"
@@ -3132,16 +2593,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d9571ea910ebd84c86af4b3ed27f9dbdc6ad06f17c5f96146b2b671e2976744f"
 dependencies = [
  "bitflags",
-]
-
-[[package]]
-name = "sqlite-wasm-rs"
-version = "0.6.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a6cd504cecbfe7eef649988840f9a6cb768d11085efec138f8e99f160632d867"
-dependencies = [
- "cc",
- "rsqlite-vfs",
 ]
 
 [[package]]
@@ -3228,15 +2679,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "sys-locale"
-version = "0.3.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8eab9a99a024a169fe8a903cf9d4a3b3601109bcc13bd9e3c6fff259138626c4"
-dependencies = [
- "libc",
-]
-
-[[package]]
 name = "tap"
 version = "1.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3266,11 +2708,31 @@ dependencies = [
 
 [[package]]
 name = "thiserror"
+version = "1.0.69"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b6aaf5339b578ea85b50e080feb250a3e8ae8cfcdff9a461c9ec2904bc923f52"
+dependencies = [
+ "thiserror-impl 1.0.69",
+]
+
+[[package]]
+name = "thiserror"
 version = "2.0.21"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "09e52cb86a36cede5cb101bf8908837b3e4c6e5e59fe7fd85c23fb56200d189e"
 dependencies = [
- "thiserror-impl",
+ "thiserror-impl 2.0.21",
+]
+
+[[package]]
+name = "thiserror-impl"
+version = "1.0.69"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4fee6c4efc90059e10f81e6d42c60a18f76588c3d74cb83a0b242a2b6c7504c1"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
 ]
 
 [[package]]
@@ -3344,19 +2806,40 @@ dependencies = [
 ]
 
 [[package]]
+name = "tracing"
+version = "0.1.45"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9261c4c33832b1ab2d4467efefbcb48b616461db0bc85dbbb398ef8058d71e77"
+dependencies = [
+ "pin-project-lite",
+ "tracing-core",
+]
+
+[[package]]
+name = "tracing-core"
+version = "0.1.37"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "35ce68ad442924d0ecb5b35745e9f6c4acff2825ebb76cfccafacef9eed5315f"
+dependencies = [
+ "valuable",
+]
+
+[[package]]
+name = "tracing-log"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ee855f1f400bd0e5c02d150ae5de3840039a3f54b025156404e34c23c03f47c3"
+dependencies = [
+ "log",
+ "once_cell",
+ "tracing-core",
+]
+
+[[package]]
 name = "typenum"
 version = "1.20.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
-
-[[package]]
-name = "uncased"
-version = "0.9.10"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e1b88fcfe09e89d3866a5c11019378088af2d24c3fbd4f0543f96b479ec90697"
-dependencies = [
- "version_check",
-]
 
 [[package]]
 name = "unicode-bidi"
@@ -3371,6 +2854,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
 
 [[package]]
+name = "unicode-linebreak"
+version = "0.1.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3b09c83c3c29d37506a3e260c08c03743a6bb66a9cd432c6934ab501a190571f"
+
+[[package]]
 name = "unicode-properties"
 version = "0.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3381,12 +2870,6 @@ name = "unicode-width"
 version = "0.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ca718471876992059f251e33aafc334346ada08042b7661dd1fe313a9bced557"
-
-[[package]]
-name = "union-find"
-version = "0.4.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "617b646852504df7924cff3b0ca6c8f07a3c91099b48076fab58d4298faf47ca"
 
 [[package]]
 name = "untrusted"
@@ -3460,6 +2943,12 @@ name = "utf_types"
 version = "1.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3a3b425286980a367278453f3b6d28cdcb134b574e5a35824a6ff5eebad50bb6"
+
+[[package]]
+name = "valuable"
+version = "0.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ba73ea9cf16a25df0c8caa16c51acb937d5712a8429db78a3ee29d5dcacd3a65"
 
 [[package]]
 name = "vcpkg"
@@ -3628,7 +3117,7 @@ dependencies = [
  "raw-window-handle",
  "rustc-hash 1.1.0",
  "smallvec",
- "thiserror",
+ "thiserror 2.0.21",
  "wgpu-core-deps-apple",
  "wgpu-core-deps-windows-linux-android",
  "wgpu-hal",
@@ -3694,7 +3183,7 @@ dependencies = [
  "renderdoc-sys",
  "smallvec",
  "static_assertions",
- "thiserror",
+ "thiserror 2.0.21",
  "wgpu-naga-bridge",
  "wgpu-types",
  "windows",
@@ -3729,22 +3218,12 @@ dependencies = [
 
 [[package]]
 name = "wide"
-version = "0.7.33"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0ce5da8ecb62bcd8ec8b7ea19f69a51275e91299be594ea5cc6ef7819e16cd03"
-dependencies = [
- "bytemuck",
- "safe_arch 0.7.4",
-]
-
-[[package]]
-name = "wide"
 version = "1.7.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d920ac99c3c8edce110cb8d07dbb324d6d026011dce85b1e9355b70f0adacc4f"
 dependencies = [
  "bytemuck",
- "safe_arch 1.2.0",
+ "safe_arch",
 ]
 
 [[package]]
@@ -3990,12 +3469,6 @@ checksum = "05f360fc0b24296329c78fda852a1e9ae82de9cf7b27dae4b7f62f118f77b9ed"
 dependencies = [
  "tap",
 ]
-
-[[package]]
-name = "xxhash-rust"
-version = "0.8.21"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "40de123dbb523ebcc00d61ec01840ad192578afc378d859f3429caa38308fad5"
 
 [[package]]
 name = "yoke"

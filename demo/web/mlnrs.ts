@@ -1,10 +1,8 @@
 // The map on mln-rs. The page runs no wasm itself. It compiles the module,
 // gives its canvas to the map's Web Worker (map-worker.ts) as an
-// OffscreenCanvas, and starts the tile workers' Web Workers (worker.ts)
-// while the module compiles, each with a control port to the map's, where
-// the map's runtime connects them with MessageChannels of their own, so that
-// their requests and replies never pass through this thread. Each Web Worker
-// instantiates the same module with its own memory, so nothing needs
+// OffscreenCanvas, and the map's Web Worker spawns nested tile workers
+// (worker.ts) that communicate directly over Worker.postMessage. Each Web
+// Worker instantiates the same module with its own memory, so nothing needs
 // SharedArrayBuffer or COOP/COEP headers.
 //
 // The map draws with WebGPU. A browser without it gets the module's other
@@ -29,7 +27,6 @@ import {
   type Box,
   type FromMap,
   type Input,
-  type StartTileWorker,
   type ToMap,
 } from "./protocol.ts";
 import { wheelDelta } from "./wheel.ts";
@@ -82,18 +79,10 @@ export function startMlnRs({
     fetch(backend === "webgl2" ? webglWasmUrl : wasmUrl),
   );
 
-  // The Web Workers load their scripts while the module downloads and
-  // compiles, and get it once it has.
+  // The map's Web Worker spawns its own nested tile workers once started.
   const count = Math.max(
     1,
     Math.min(4, (navigator.hardwareConcurrency || 2) - 1),
-  );
-  const tileWorkers = Array.from({ length: count }, () =>
-    backend === "webgl2"
-      ? new Worker(new URL("./worker-webgl.ts", import.meta.url), {
-          type: "module",
-        })
-      : new Worker(new URL("./worker.ts", import.meta.url), { type: "module" }),
   );
   const map =
     backend === "webgl2"
@@ -129,27 +118,20 @@ export function startMlnRs({
   // what they ask of the map waits in the map's Web Worker until it starts.
   compiling.then(
     (module) => {
-      const controls = tileWorkers.map((worker) => {
-        const channel = new MessageChannel();
-        const start: StartTileWorker = { module, control: channel.port2 };
-        worker.postMessage(start, [channel.port2]);
-        return channel.port1;
-      });
-
       const offscreen = canvas.transferControlToOffscreen();
       toMap(
         {
           type: "start",
           module,
           canvas: offscreen,
-          tileWorkers: controls,
+          tileWorkers: count,
           width: size[0],
           height: size[1],
           ratio,
           style,
           camera,
         },
-        [offscreen, ...controls],
+        [offscreen],
       );
     },
     (error: unknown) =>

@@ -2,21 +2,54 @@
 // Its own controls are off: the page has its own.
 
 import "maplibre-gl/dist/maplibre-gl.css";
-import { addProtocol, Map as GlMap, setWorkerUrl } from "maplibre-gl";
+import {
+  addProtocol,
+  Map as GlMap,
+  setWorkerUrl,
+  type StyleSpecification,
+} from "maplibre-gl";
 // GL JS finds its worker beside its own module, which a bundle moves.
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { Protocol } from "pmtiles";
 
 import {
   cameraOptions,
-  styleInfo,
   type MapEngine,
   type StartOptions,
+  styleInfo,
 } from "./engine.ts";
 
 setWorkerUrl(workerUrl);
 // The low-zoom land cover is a PMTiles archive, which mln-rs reads itself.
 addProtocol("pmtiles", new Protocol().tile);
+
+// Style spec 27.4 properties that maplibre-gl 6.22 doesn't implement yet and
+// rejects during style load / layer construction. Strip them for GL JS so the
+// engine toggle renders everything GL JS supports.
+const UNSUPPORTED_LIGHT = new Set(["shadow-intensity"]);
+const UNSUPPORTED_EXTRUSION_PAINT = new Set([
+  "fill-extrusion-roof-color",
+  "fill-extrusion-ambient-occlusion-wall-intensity",
+  "fill-extrusion-ambient-occlusion-wall-radius",
+  "fill-extrusion-ambient-occlusion-ground-intensity",
+  "fill-extrusion-ambient-occlusion-ground-radius",
+]);
+
+function stripUnsupported(next: StyleSpecification): StyleSpecification {
+  const copy = structuredClone(next);
+  if (copy.light) {
+    for (const key of UNSUPPORTED_LIGHT) {
+      Reflect.deleteProperty(copy.light, key);
+    }
+  }
+  for (const layer of copy.layers) {
+    if (layer.type !== "fill-extrusion" || !layer.paint) continue;
+    for (const key of UNSUPPORTED_EXTRUSION_PAINT) {
+      Reflect.deleteProperty(layer.paint, key);
+    }
+  }
+  return copy;
+}
 
 export function startGlJs({
   container,
@@ -28,6 +61,8 @@ export function startGlJs({
     container,
     style,
     ...cameraOptions(camera),
+    maxPitch: 85,
+    transformStyle: (_prev, next) => stripUnsupported(next),
     attributionControl: false,
     hash: false,
   });
@@ -64,7 +99,9 @@ export function startGlJs({
 
   return {
     setStyle: (url) => {
-      map.setStyle(url);
+      map.setStyle(url, {
+        transformStyle: (_prev, next) => stripUnsupported(next),
+      });
       showStyle(url);
     },
     zoomIn: () => map.zoomIn(),

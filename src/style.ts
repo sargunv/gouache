@@ -9,7 +9,11 @@ import { water } from "./layers/water.ts";
 import type { Theme } from "./theme.ts";
 
 /** The whole style for `theme`, with its sprite and glyphs under `base`. */
-export function style(theme: Theme, base: string): Record<string, Json> {
+export function style(
+  theme: Theme,
+  base: string,
+  spritePath = "sprites/gouache",
+): Record<string, Json> {
   const roadLayers = roads(theme);
   const layers: Layer[] = [
     ...land(theme),
@@ -65,8 +69,13 @@ export function style(theme: Theme, base: string): Record<string, Json> {
           '<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank">Mapzen terrain tiles</a>',
       },
     },
-    sprite: `${base}sprites/gouache`,
+    sprite: `${base}${spritePath}`,
     glyphs: `${base}fonts/{fontstack}/{range}.pbf`,
+    projection: { type: "globe" },
+    terrain: {
+      source: DEM,
+      exaggeration: 1.1,
+    },
     light: {
       anchor: "map",
       position: [1.15, 210, 50],

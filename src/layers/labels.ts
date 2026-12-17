@@ -220,8 +220,21 @@ function roadLabels(t: Theme): Layer[] {
 /** Route shields on motorways, trunks and primaries, by network. */
 function shieldLabels(t: Theme): Layer[] {
   const c = t.color;
-  const network: Json = ["get", "network"];
+  const network: Json = ["coalesce", ["get", "network"], ""];
   const shaped: Json = ["in", network, ["literal", SHAPED]];
+  // A road on several routes has refs like "4;5": show the first.
+  const firstRef: Json = [
+    "let",
+    "ref",
+    ["to-string", ["get", "ref"]],
+    [
+      "case",
+      ["in", ";", ["var", "ref"]],
+      ["slice", ["var", "ref"], 0, ["index-of", ";", ["var", "ref"]]],
+      ["var", "ref"],
+    ],
+  ];
+  const wide: Json = [">=", ["length", firstRef], 3];
   const filter: Json = [
     "all",
     classFrom({ motorway: 8, trunk: 9, primary: 11 }),
@@ -231,18 +244,7 @@ function shieldLabels(t: Theme): Layer[] {
   const layout: Record<string, Json> = {
     "symbol-placement": "line",
     "symbol-spacing": zoomLinear({ 8: 400, 14: 700 }),
-    // A road on several routes has refs like "4;5": show the first.
-    "text-field": [
-      "let",
-      "ref",
-      ["get", "ref"],
-      [
-        "case",
-        ["in", ";", ["var", "ref"]],
-        ["slice", ["var", "ref"], 0, ["index-of", ";", ["var", "ref"]]],
-        ["var", "ref"],
-      ],
-    ],
+    "text-field": firstRef,
     "text-font": font(t.type.shield, "SemiBold"),
     "text-size": zoomLinear({ 8: 8.5, 14: 9.5 }),
     "text-rotation-alignment": "viewport",
@@ -291,15 +293,15 @@ function shieldLabels(t: Theme): Layer[] {
           ["linear"],
           ["zoom"],
           8,
-          ["case", [">=", ["get", "ref_length"], 3], 7.5, 8.5],
+          ["case", wide, 7.5, 8.5],
           14,
-          ["case", [">=", ["get", "ref_length"], 3], 8.5, 9.5],
+          ["case", wide, 8.5, 9.5],
         ],
         "icon-image": [
           "concat",
           "shield-",
           network,
-          ["case", [">=", ["get", "ref_length"], 3], "-wide", ""],
+          ["case", wide, "-wide", ""],
         ],
         // The Interstate's number centers on its face, under the rim's top.
         "text-offset": [

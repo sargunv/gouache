@@ -1,5 +1,12 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import {
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 
@@ -111,11 +118,18 @@ function usHighway(
   );
 }
 
-export function buildSprite(theme: Theme, out: string, work: string): void {
+export function buildSprite(
+  theme: Theme,
+  outDir: string,
+  work: string,
+): string {
   rmSync(work, { recursive: true, force: true });
-  mkdirSync(work, { recursive: true });
+  const svgs = join(work, "svg");
+  const stage = join(work, "out");
+  mkdirSync(svgs, { recursive: true });
+  mkdirSync(stage, { recursive: true });
   const write = (id: string, svg: string) =>
-    writeFileSync(join(work, `${id}.svg`), svg);
+    writeFileSync(join(svgs, `${id}.svg`), svg);
 
   for (const kind of Object.values(POIS)) {
     write(iconId(kind), poiIcon(kind.glyph, theme.poi[kind.category]));
@@ -143,15 +157,16 @@ export function buildSprite(theme: Theme, out: string, work: string): void {
     usHighway(US_HIGHWAY.wide, c.shieldMark, c.shield),
   );
 
-  mkdirSync(dirname(out), { recursive: true });
+  const hash = createHash("sha256");
+  const suffixes = ["", "@2x"] as const;
   for (const [ratio, suffix] of [
     [1, ""],
     [2, "@2x"],
   ] as const) {
-    const target = `${out}${suffix}`;
+    const target = join(stage, `gouache${suffix}`);
     execFileSync(
       "spreet",
-      ["--ratio", String(ratio), "--unique", work, target],
+      ["--ratio", String(ratio), "--unique", svgs, target],
       {
         stdio: "inherit",
       },
@@ -172,6 +187,24 @@ export function buildSprite(theme: Theme, out: string, work: string): void {
       entry.stretchY = [[Math.min(r, h / 2 - 1), Math.max(h - r, h / 2 + 1)]];
       entry.content = [r, ratio * 2, w - r, h - ratio * 2];
     }
-    writeFileSync(`${target}.json`, JSON.stringify(index));
+    const json = JSON.stringify(index);
+    writeFileSync(`${target}.json`, json);
+    hash.update(json);
+    hash.update(readFileSync(`${target}.png`));
   }
+
+  // Content-hash the sprite files so a browser or CDN never pairs a new
+  // style.json with a cached sprite from an earlier build.
+  const name = `gouache.${hash.digest("hex").slice(0, 12)}`;
+  rmSync(outDir, { recursive: true, force: true });
+  mkdirSync(outDir, { recursive: true });
+  for (const suffix of suffixes) {
+    for (const ext of [".json", ".png"]) {
+      renameSync(
+        join(stage, `gouache${suffix}${ext}`),
+        join(outDir, `${name}${suffix}${ext}`),
+      );
+    }
+  }
+  return `sprites/${name}`;
 }

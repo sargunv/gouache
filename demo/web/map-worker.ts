@@ -1,10 +1,9 @@
-// The map's Web Worker: its own instance of the page's module, whose
-// runtime renders the map into the page's canvas (an OffscreenCanvas), so
-// that the map's work never runs on the page's thread. The page starts the
-// tile workers' Web Workers (worker.ts) and gives this worker a control port
-// to each, where the runtime connects its render session to them
-// (`mlnWebConfigureTileWorkers`): requests go as bytes, and replies come back
-// as bytes and payloads, transferred, straight to this worker's instance.
+// The map's Web Worker: its own instance of the page's module, whose engine
+// renders the map into the page's canvas (an OffscreenCanvas), so that the
+// map's work never runs on the page's thread. This worker spawns its own
+// nested tile workers' Web Workers (worker.ts) through
+// `mlnWebConfigureTileWorkers`, communicating directly over
+// `Worker.postMessage`.
 //
 // The page sends a preload as soon as it starts, the start once the module
 // compiled, then the rest of ToMap (protocol.ts); this worker answers with
@@ -26,9 +25,9 @@ import type {
   Box,
   Camera,
   FromMap,
+  FromTileWorker,
   Input,
   Start,
-  TileWorkerFatal,
   ToMap,
 } from "./protocol.ts";
 
@@ -95,7 +94,7 @@ addEventListener("unhandledrejection", (event) => fatal("map", event.reason));
 // What the map fetches first, fetched while the module downloads and
 // compiles: the style, then its sources' TileJSON, its sprite and its
 // labels' first glyphs, at the URLs the map asks for them by. The map's
-// fetches take these responses (`RuntimeOptions::fetch_preloads`), each once,
+// fetches take these responses (`ContextOptions::fetch_preloads`), each once,
 // when they ask for the same URL; one never asked for is dropped after a
 // minute. Only absolute http(s) URLs: the map's file source maps
 // the others first.
@@ -158,7 +157,7 @@ function preloadParts(
           )
         : [];
   for (const sprite of sprites) {
-    // mln_storage's `Resource::sprite_json` and `sprite_image`.
+    // mln_engine's `Resource::sprite_json` and `sprite_image`.
     if (typeof sprite !== "string" || sprite.includes("#")) continue;
     const query = sprite.includes("?") ? sprite.indexOf("?") : sprite.length;
     const scale = ratio > 1 ? "@2x" : "";
@@ -171,7 +170,7 @@ function preloadParts(
   const glyphs = style.glyphs;
   if (typeof glyphs === "string") {
     for (const stack of firstFontStacks(style, zoom)) {
-      // mln_storage's `Resource::glyphs`, for the first range.
+      // mln_engine's `Resource::glyphs`, for the first range.
       void preload(
         glyphs
           .replaceAll("{fontstack}", percentEncode(stack))
@@ -249,7 +248,7 @@ function percentEncode(text: string): string {
 async function run({
   module,
   canvas,
-  tileWorkers,
+  tileWorkers: tileWorkerCount,
   width,
   height,
   ratio,
@@ -267,25 +266,55 @@ async function run({
   stopPump = mlnWebStopPump;
   set_preloads(takePreload);
 
-  // The runtime connects its session to the tile workers' Web Workers over
-  // their control ports, which report their panics.
-  tileWorkers.forEach((control, i) => {
-    control.onmessage = ({ data }: MessageEvent<TileWorkerFatal>) =>
-      fatal(`tile worker ${i}`, data.fatal);
+  // Nested tile workers communicate directly over Worker.postMessage.
+  mlnWebConfigureTileWorkers(tileWorkerCount, (i: number) => {
+    const worker = webgl2
+      ? new Worker(new URL("./worker-webgl.ts", import.meta.url), {
+          type: "module",
+        })
+      : new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
+    worker.addEventListener(
+      "message",
+      ({ data }: MessageEvent<FromTileWorker>) => {
+        if (typeof data === "object" && data !== null && "fatal" in data) {
+          fatal(`tile worker ${i}`, data.fatal);
+        }
+      },
+    );
+    return worker;
   });
-  let spawned = 0;
-  mlnWebConfigureTileWorkers(tileWorkers.length, () => tileWorkers[spawned++]);
 
-  // The map's work (finished fetches, worker replies, queued tasks, its
-  // frames) runs as soon as the map asks for it, in a task of its own
-  // (mln_web_host's pump), rather than waiting for the next animation frame:
-  // each step of a load (a tile's response, its parsing, the next request)
-  // would otherwise wait a frame.
-  let rendering: WebMap | undefined;
-  const onFrame = () => guard(() => rendering?.drain_frames());
+  // Animation frames run only while the map has work for them: the map says
+  // when it next needs one after each (`next_frame`), and asks for one when
+  // work arrives between them (`set_wake`).
+  let frameRequest: number | null = null;
+  let frameTimer: { at: number; id: ReturnType<typeof setTimeout> } | null =
+    null;
+  let ready = false;
+  function requestFrame() {
+    if (stopped || frameRequest !== null || !ready) return;
+    frameRequest = requestAnimationFrame(frame);
+  }
+  function requestFrameAt(time: number) {
+    const delay = time - performance.now();
+    if (delay <= 0) {
+      requestFrame();
+      return;
+    }
+    if (stopped || (frameTimer !== null && frameTimer.at <= time)) return;
+    if (frameTimer !== null) clearTimeout(frameTimer.id);
+    frameTimer = {
+      at: time,
+      id: setTimeout(() => {
+        frameTimer = null;
+        requestFrame();
+      }, delay),
+    };
+  }
+
   let map: WebMap;
   try {
-    map = await WebMap.create(canvas, width, height, ratio, onFrame);
+    map = await WebMap.create(canvas, width, height, ratio);
   } catch (error) {
     if (self.mlnPanic !== undefined) throw error;
     if (!(error instanceof Error && error.name === "NotSupportedError"))
@@ -294,7 +323,8 @@ async function run({
     post({ type: "unsupported", message: error.message });
     return () => {};
   }
-  rendering = map;
+  ready = true;
+  map.set_wake(requestFrame);
 
   map.set_style_url(style);
   map.jump_to(...camera);
@@ -311,11 +341,9 @@ async function run({
     post({
       type: "status",
       text:
-        `${webgl2 ? "WebGL2" : "WebGPU"}, ${tileWorkers.length} tile workers` +
+        `${webgl2 ? "WebGL2" : "WebGPU"}, ${tileWorkerCount} tile workers` +
         (loadedMs === null ? "" : `, loaded in ${Math.round(loadedMs)} ms`),
     });
-    // A source's attribution can come later than its style, with its
-    // TileJSON. They come from the last read, a report ago.
     map.read_style_info();
     const next = map.attributions();
     if (next.join("\n") !== attribution) {
@@ -328,29 +356,32 @@ async function run({
       post({ type: "styleName", name });
     }
   };
-  function frame() {
-    guard(drawFrame);
-    if (!stopped) requestAnimationFrame(frame);
-  }
+
   let shownCamera = "";
-  function drawFrame() {
-    map.frame(performance.now());
-    if (map.take_notch()) post({ type: "notch" });
-    const [lat = 0, lon = 0, zoom = 0, bearing = 0, pitch = 0] = map.camera();
-    const camera: Camera = [lat, lon, zoom, bearing, pitch];
-    const next = camera.join();
-    if (next !== shownCamera) {
-      shownCamera = next;
-      post({ type: "camera", camera });
-    }
-    if (loadedMs === null && map.is_fully_loaded()) {
-      loadedMs = performance.now() - started;
-      post({ type: "loaded" });
-      report(true);
-    }
-    report(false);
+  function frame() {
+    frameRequest = null;
+    guard(() => {
+      map.frame(performance.now());
+      if (map.take_notch()) post({ type: "notch" });
+      const [lat = 0, lon = 0, zoom = 0, bearing = 0, pitch = 0] = map.camera();
+      const camera: Camera = [lat, lon, zoom, bearing, pitch];
+      const next = camera.join();
+      if (next !== shownCamera) {
+        shownCamera = next;
+        post({ type: "camera", camera });
+      }
+      if (loadedMs === null && map.is_fully_loaded()) {
+        loadedMs = performance.now() - started;
+        post({ type: "loaded" });
+        report(true);
+      }
+      report(false);
+      const due = map.next_frame();
+      if (due === 0) requestFrame();
+      else if (due !== undefined) requestFrameAt(due);
+    });
   }
-  requestAnimationFrame(frame);
+  requestFrame();
 
   let box: Box | null = null;
   const handle = (data: ToMap) =>
@@ -358,25 +389,28 @@ async function run({
       switch (data.type) {
         case "resize":
           map.resize(data.width, data.height);
+          requestFrame();
           break;
         case "pixelRatio":
           map.set_pixel_ratio(data.ratio);
+          requestFrame();
           break;
         case "style":
           map.set_style_url(data.url);
           started = performance.now();
           loadedMs = null;
-          // The page clears both for the new style, so they go again even
-          // when the new style's are the same.
           attribution = "";
           styleName = "";
           report(true);
+          requestFrame();
           break;
         case "jumpTo":
           map.jump_to(...data.camera);
+          requestFrame();
           break;
         case "resetNorth":
           map.reset_north();
+          requestFrame();
           break;
         case "input": {
           for (const input of data.inputs) applyInput(map, input);
@@ -393,6 +427,7 @@ async function run({
             post({ type: "box", box });
           }
           if (map.take_notch()) post({ type: "notch" });
+          requestFrame();
           break;
         }
         case "preload":
