@@ -1,10 +1,5 @@
 // The messages between the page (main.ts), the map's Web Worker
-// (map-worker.ts) and the tile workers' Web Workers (tile-worker.ts).
-//
-// Each tile workers' Web Worker has a control port to the map's: the map's
-// runtime connects each of its render sessions to it there, with a port of
-// its own (TileWorkerConnect), and the Web Worker reports a panic there
-// (TileWorkerFatal).
+// (map-worker.ts) and the nested tile workers' Web Workers (tile-worker.ts).
 
 /** What the map draws with, each a build of the module. */
 export type Backend = "webgpu" | "webgl2";
@@ -72,8 +67,8 @@ export interface Start {
   type: "start";
   module: WebAssembly.Module;
   canvas: OffscreenCanvas;
-  /** One per tile workers' Web Worker: its control port. */
-  tileWorkers: MessagePort[];
+  /** Number of nested tile workers the map's Web Worker spawns. */
+  tileWorkers: number;
   /** CSS pixels. */
   width: number;
   height: number;
@@ -115,30 +110,23 @@ export type FromMap =
   // The map didn't start: the browser's API couldn't draw it.
   | { type: "unsupported"; message: string };
 
-/** From the page to a tile workers' Web Worker. */
-export interface StartTileWorker {
-  module: WebAssembly.Module;
-  /** The control port, whose other end is the map's Web Worker. */
-  control: MessagePort;
-}
-
 /**
- * From the map's runtime to a tile workers' Web Worker, over its control
- * port, for each render session: a port to serve the session's tile workers
- * on.
+ * From the map's Web Worker to a nested tile workers' Web Worker:
+ * - `{module, session, dataCacheBytes}` opens a session (and supplies the
+ *   compiled module on the first connect);
+ * - `[session, frame]` delivers a request or `[session, null]` disconnects;
+ * - `{ping}` is a liveness check.
  */
-export interface TileWorkerConnect {
-  module: WebAssembly.Module;
-  port: MessagePort;
-}
+export type ToTileWorker =
+  | { module: WebAssembly.Module; session: number; dataCacheBytes?: number }
+  | [number, unknown]
+  | { ping: number };
 
-/**
- * From a tile workers' Web Worker, over its control port and in place of
- * replies over its sessions' ports: its instance panicked.
- */
-export interface TileWorkerFatal {
-  fatal: string;
-}
+/** From a tile workers' Web Worker back to the map's Web Worker. */
+export type FromTileWorker =
+  | [number, unknown[]]
+  | { pong: number }
+  | { fatal: string };
 
 declare global {
   /** The message of the panic that aborted this instance (src/lib.rs). */

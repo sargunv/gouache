@@ -19,7 +19,12 @@ const base = configured.endsWith("/") ? configured : `${configured}/`;
 const root = join(import.meta.dirname, "..");
 const dist = join(root, "dist");
 
-const json = style(GOUACHE, base);
+const spritePath = buildSprite(
+  GOUACHE,
+  join(dist, "sprites"),
+  join(root, ".cache", "sprite"),
+);
+const json = style(GOUACHE, base, spritePath);
 const layers = Array.isArray(json.layers) ? json.layers : [];
 const problems = [
   ...validateStyleMin(JSON.parse(JSON.stringify(json))).map((e) => e.message),
@@ -28,11 +33,6 @@ const problems = [
 
 mkdirSync(dist, { recursive: true });
 writeFileSync(join(dist, "style.json"), `${JSON.stringify(json, null, 1)}\n`);
-buildSprite(
-  GOUACHE,
-  join(dist, "sprites", "gouache"),
-  join(root, ".cache", "sprite"),
-);
 
 if (problems.length > 0) {
   for (const problem of problems) console.error(problem);

@@ -16,23 +16,25 @@ crate-type = ["cdylib"]
 # default features, with its WebGL2. build.sh builds both, and the page loads
 # one of the two.
 default = ["webgpu"]
-webgpu = ["mln_runtime/webgpu"]
-webgl = ["mln_runtime/gl"]
+webgpu = ["mln_engine/webgpu", "dep:mln_webgpu"]
+webgl = ["mln_engine/gl", "dep:mln_gl"]
 
 # Only the browser target has anything to build.
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 js-sys = "0.3.107"
-mln_gestures = { package = "mln-rs-gestures", git = "https://github.com/louwers/mln-rs", rev = "16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175" }
-mln_map = { package = "mln-rs-map", git = "https://github.com/louwers/mln-rs", rev = "16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175" }
-mln_runtime = { package = "mln-rs-runtime", git = "https://github.com/louwers/mln-rs", rev = "16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175", default-features = false }
-mln_util = { package = "mln-rs-util", git = "https://github.com/louwers/mln-rs", rev = "16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175" }
-mln_web_host = { package = "mln-rs-web-host", git = "https://github.com/louwers/mln-rs", rev = "16b5fc3dd3d8f04df0af98b8c1bf47a6ffdb7175" }
-parking_lot = "0.12.5"
+mln_builtins = { package = "mln-rs-builtins", git = "https://github.com/louwers/mln-rs", rev = "8841c73a136153f7a7b548a71656200b17c4c4b4" }
+mln_engine = { package = "mln-rs-engine", git = "https://github.com/louwers/mln-rs", rev = "8841c73a136153f7a7b548a71656200b17c4c4b4", default-features = false, features = [
+  "mlt",
+] }
+mln_gl = { package = "mln-rs-gl", git = "https://github.com/louwers/mln-rs", rev = "8841c73a136153f7a7b548a71656200b17c4c4b4", optional = true }
+mln_style = { package = "mln-rs-style", git = "https://github.com/louwers/mln-rs", rev = "8841c73a136153f7a7b548a71656200b17c4c4b4" }
+mln_webgpu = { package = "mln-rs-webgpu", git = "https://github.com/louwers/mln-rs", rev = "8841c73a136153f7a7b548a71656200b17c4c4b4", optional = true }
+tracing = { version = "0.1.44", default-features = false, features = ["std"] }
+tracing-log = { version = "0.2.0", default-features = false, features = [
+  "log-tracer",
+  "std",
+] }
 # The wasm-bindgen CLI that build.sh runs must be this exact version.
 wasm-bindgen = "=0.2.130"
 wasm-bindgen-futures = "0.4.80"
-web-sys = { version = "0.3.107", features = [
-  "MessagePort",
-  "OffscreenCanvas",
-  "console",
-] }
+web-sys = { version = "0.3.107", features = ["OffscreenCanvas", "console"] }

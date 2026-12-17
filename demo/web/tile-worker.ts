@@ -1,69 +1,72 @@
-// A Web Worker running tile workers: its own instance of the page's module,
-// with its own memory. worker.ts and worker-webgl.ts start it, each on its
-// build of the module. The page gives it the module and a control port to
-// the map's Web Worker, and the instance starts at once. The map's runtime
-// then connects each of its render sessions over the control port, with a
-// port of the session's own, which the instance serves: requests are the
-// session's bytes, and the replies go back in batches, each its bytes and
-// its payloads (pixels, vertices, indices), all transferred.
+// A nested Web Worker running tile workers: its own instance of the page's
+// module, with its own memory. worker.ts and worker-webgl.ts start it, each on
+// its build of the module. Sessions multiplex directly over
+// `Worker.postMessage` (no transferred `MessagePort`s).
 //
 // A panic aborts the instance (wasm32-unknown-unknown can't unwind), and
-// nothing may call into it after that. The worker then sends {fatal:
-// message} over the control port and the sessions' ports instead of
-// replies, with the message the panic hook left in `mlnPanic` (src/lib.rs),
-// and the map stops.
+// nothing may call into it after that. The worker then sends `{fatal:
+// message}` instead of replies, with the message the panic hook left in
+// `mlnPanic` (src/lib.rs), and the map stops.
 
-import type {
-  Bindings,
-  StartTileWorker,
-  TileWorkerConnect,
-  TileWorkerFatal,
-} from "./protocol.ts";
+import type { Bindings, FromTileWorker, ToTileWorker } from "./protocol.ts";
 
 /** Runs tile workers in this Web Worker, on a build of the module. */
 export function serve({
   default: init,
   mlnWebServeTileWorker,
-}: Bindings<"mlnWebServeTileWorker">) {
-  let control: MessagePort | null = null;
-  const ports: MessagePort[] = [];
-  // Once the instance panicked, the panic's message.
+  mlnWebTileWorkerMessage,
+}: Bindings<"mlnWebServeTileWorker" | "mlnWebTileWorkerMessage">) {
+  let ready: Promise<void> | null = null;
+  let initialized = false;
   let dead: string | null = null;
-
-  const tell = (port: MessagePort | null, message: string) =>
-    port?.postMessage({ fatal: message } satisfies TileWorkerFatal);
+  const pending: ToTileWorker[] = [];
 
   function fatal(error: unknown) {
     if (dead !== null) return;
     dead = self.mlnPanic ?? String(error);
-    tell(control, dead);
-    for (const port of ports) tell(port, dead);
+    pending.length = 0;
+    postMessage({ fatal: dead } satisfies FromTileWorker);
   }
 
-  // What throws outside `connect`: the instance's work between requests, a
-  // reply's image decode, the instance's start.
-  addEventListener("error", (event) => fatal(event.error ?? event.message));
-  addEventListener("unhandledrejection", (event) => fatal(event.reason));
-
-  function connect(port: MessagePort) {
-    if (dead !== null) {
-      tell(port, dead);
-      return;
-    }
-    ports.push(port);
+  function call(f: () => void) {
+    if (dead !== null) return;
     try {
-      mlnWebServeTileWorker(port);
+      f();
     } catch (error) {
       fatal(error);
     }
   }
 
-  onmessage = async ({ data }: MessageEvent<StartTileWorker>) => {
-    control = data.control;
-    await init({ module_or_path: data.module });
-    // The control port keeps the connections that arrive before the
-    // instance starts.
-    data.control.onmessage = ({ data }: MessageEvent<TileWorkerConnect>) =>
-      connect(data.port);
+  addEventListener("error", (event) => fatal(event.error ?? event.message));
+  addEventListener("unhandledrejection", (event) => fatal(event.reason));
+
+  function handleMessage(data: ToTileWorker) {
+    if (dead !== null) return;
+    if (Array.isArray(data) || "ping" in data) {
+      call(() => mlnWebTileWorkerMessage(data));
+    } else if ("session" in data) {
+      call(() => mlnWebServeTileWorker(data.session, data.dataCacheBytes));
+    }
+  }
+
+  onmessage = ({ data }: MessageEvent<ToTileWorker>) => {
+    if (dead !== null) {
+      postMessage({ fatal: dead } satisfies FromTileWorker);
+      return;
+    }
+    if (initialized) {
+      handleMessage(data);
+      return;
+    }
+    pending.push(data);
+    if (ready === null && !Array.isArray(data) && "module" in data) {
+      ready = init({ module_or_path: data.module })
+        .then(() => {
+          if (dead !== null) return;
+          initialized = true;
+          for (const queued of pending.splice(0)) handleMessage(queued);
+        })
+        .catch(fatal);
+    }
   };
 }

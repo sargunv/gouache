@@ -1,33 +1,33 @@
-//! The map in a Web Worker of its own: a runtime map (`mln_runtime`) whose
-//! render session presents to the page's canvas (an `OffscreenCanvas`), with
-//! the browser's WebGPU or, in the `webgl` build of the module, its WebGL2.
-//! Its tile workers are in other Web Workers, and the page's input moves it
-//! through a gesture recognizer (`mln_gestures`).
+//! The map in a Web Worker of its own: a single-owner `mln_engine::Map` on an
+//! `mln_engine::Context` that presents to the page's canvas (an
+//! `OffscreenCanvas`), with the browser's WebGPU or, in the `webgl` build of
+//! the module, its WebGL2. Its tile workers are in nested Web Workers, and the
+//! page's input moves it through a gesture recognizer (`mln_engine::gestures`).
 //!
-//! The runtime and the session run on this Web Worker's one thread, in the
-//! slices of `mln_web_host`'s pump: a command or a frame demand runs in a
-//! later task, never inside the call that sends it. The page's animation
-//! frames step the gestures and demand a frame when the map has something
-//! new to draw, and the session renders it in a task of its own.
+//! Background fetches and local pool jobs run on this Web Worker's one thread
+//! in the slices of `mln_engine::web::pump`, while map commands and frame
+//! rendering execute directly on the worker thread. The page's animation
+//! frames step gestures, drain map events, and render when the map has
+//! something new to draw.
 
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use mln_gestures::{GestureEvent, GestureRecognizer, Input, Modes, PointerKind};
-use mln_map::{
-    AnimationOptions, CameraOptions, CameraUpdate, CameraUpdateMode, GesturePhase, MapEvent,
+use mln_engine::camera::{
+    AnimationOptions, CameraOptions, CameraSettingsOptions, CameraUpdate, CameraUpdateMode,
+    GesturePhase, LogicalExtent, PitchLimit,
 };
-use mln_runtime::{
-    AttachOptions, DemandMode, Error, EventMask, EventType, FrameDemand, FrameDisposition,
-    LogicalExtent, Map, MapOptions, RenderSession, RenderTarget, Runtime, RuntimeEvent,
-    RuntimeEventKind, RuntimeOptions, Surface,
+use mln_engine::geo::ScreenCoordinate;
+use mln_engine::gestures::{
+    DragAction, GestureCamera, GestureRecognizer, Input, Modes, NextTick, PointerFlags, PointerKind,
 };
-use mln_util::LatLng;
-use mln_util::geo::ScreenCoordinate;
-use mln_util::logging::{Event, Log};
-use mln_util::size::Size;
-use parking_lot::Mutex;
+use mln_engine::map::MapEvent;
+use mln_engine::target::{DemandMode, FrameDisposition, Surface};
+use mln_engine::{Context, ContextOptions, Map, MapOptions, MapTarget};
+use mln_style::error::{Error, ErrorKind};
+use mln_style::geo::LatLng;
+use mln_style::size::Size;
+use mln_style::time::Instant;
 use wasm_bindgen::prelude::*;
 
 use crate::js_error;
@@ -35,69 +35,41 @@ use crate::js_error;
 /// Hands this instance's fetches the responses its Web Worker fetched ahead
 /// (web/map-worker.ts): `take(url)` returns a promise of the response
 /// fetched for exactly `url`, once, or undefined
-/// (`RuntimeOptions::fetch_preloads`).
+/// (`ContextOptions::fetch_preloads`).
 #[wasm_bindgen]
 pub fn set_preloads(take: js_sys::Function) {
     PRELOADS.with(|preloads| *preloads.borrow_mut() = Some(take));
 }
 
 thread_local! {
-    /// What `set_preloads` set, for the runtimes made after.
+    /// What `set_preloads` set, for the contexts made after.
     static PRELOADS: std::cell::RefCell<Option<js_sys::Function>> = const { std::cell::RefCell::new(None) };
-    /// The `on_frame` of this Web Worker's map, which its session's frame
-    /// wake calls on this thread.
-    static ON_FRAME: std::cell::RefCell<Option<js_sys::Function>> = const { std::cell::RefCell::new(None) };
+    /// The `wake` callback of this Web Worker's map (`WebMap::set_wake`).
+    static ON_WAKE: std::cell::RefCell<Option<js_sys::Function>> = const { std::cell::RefCell::new(None) };
 }
 
-/// What the runtime reports of the map, as its events and queries arrive.
-#[derive(Default)]
-struct Reports {
-    /// The map finished loading its style.
-    loaded: bool,
-    /// The style's attributions and name, as the last query read them.
-    attributions: Vec<String>,
-    style_name: String,
-    /// A query of the style's attributions and name is on its way.
-    querying: bool,
-}
-
-impl Reports {
-    fn handle(&mut self, events: &[RuntimeEvent]) {
-        for event in events {
-            let RuntimeEventKind::Map(event) = &event.kind else {
-                continue;
-            };
-            match event {
-                MapEvent::LoadingFinished => self.loaded = true,
-                MapEvent::LoadingFailed(error) => {
-                    web_sys::console::error_1(&JsValue::from_str(&format!(
-                        "map failed to load: {error:?}"
-                    )));
-                }
-                _ => {}
-            }
-        }
-    }
-}
+/// How far the demo lets the camera tilt, in degrees; gljs.ts tilts as far.
+const MAX_PITCH: f64 = 85.0;
 
 /// A continuous map in an `OffscreenCanvas`, in the Web Worker that runs it
 /// (web/map-worker.ts).
 #[wasm_bindgen]
 pub struct WebMap {
-    // Dropped first, before the map and its runtime.
-    session: RenderSession,
-    map: Map,
-    _runtime: Runtime,
-    reports: Arc<Mutex<Reports>>,
-    /// The session has something new to draw since the last demand.
-    redraw: Arc<AtomicBool>,
-    /// The map's last command sent before the last demand.
-    demanded: u64,
+    // Dropped first, before `_context`, so the map tears down its GPU target
+    // while the shared context is still alive.
+    gestures: GestureRecognizer<Map>,
+    _context: Context,
+    /// The map finished loading its style and resources.
+    loaded: bool,
+    /// The style's attributions and name, as `read_style_info` last read them.
+    attributions: Vec<String>,
+    style_name: String,
+    /// Reference pair `(Instant::now(), now_ms)` from the latest `frame(now)`,
+    /// used to map `Map::repaint_at()` onto `performance.now()`'s clock.
+    clock_ref: Option<(Instant, f64)>,
     /// CSS pixels, and device pixels per CSS pixel.
     size: Size,
     pixel_ratio: f64,
-    /// The page's pointer, wheel and key input, turned into camera moves.
-    gestures: GestureRecognizer<Map>,
     /// The pointers that went down on the map and haven't lifted.
     pointers: Vec<u32>,
     /// Whether a gesture reached a notch since `take_notch`.
@@ -106,13 +78,11 @@ pub struct WebMap {
 
 #[wasm_bindgen]
 impl WebMap {
-    /// Starts a runtime and its map at `width` x `height` CSS pixels, and
-    /// attaches a render session that presents to `canvas` (the page's
-    /// canvas, transferred to this worker) with the build's backend: the
-    /// browser's WebGPU, or WebGL2 in the `webgl` build. The tiles' workers
-    /// run in the Web Workers that `mlnWebConfigureTileWorkers` set up.
-    /// `on_frame()` runs in the task that rendered a frame, and must call
-    /// `drain_frames`.
+    /// Starts an engine context and map at `width` x `height` CSS pixels, and
+    /// attaches a surface target presenting to `canvas` (the page's canvas,
+    /// transferred to this worker) with the build's backend: the browser's
+    /// WebGPU, or WebGL2 in the `webgl` build. The tiles' workers run in the
+    /// nested Web Workers that `mlnWebConfigureTileWorkers` set up.
     ///
     /// Rejects with an error named `NotSupportedError` when the browser's
     /// API can't draw the map.
@@ -121,102 +91,73 @@ impl WebMap {
         width: u32,
         height: u32,
         pixel_ratio: f64,
-        on_frame: js_sys::Function,
     ) -> Result<WebMap, JsValue> {
-        let options = RuntimeOptions {
+        let options = ContextOptions {
             fetch_preloads: PRELOADS.with(|preloads| preloads.borrow().clone()),
-            ..RuntimeOptions::default()
+            ..ContextOptions::default()
         };
-        let runtime = Runtime::with_registry(&options, crate::registry()).map_err(js_error)?;
-        let reports = Arc::new(Mutex::new(Reports::default()));
-        let handler_reports = Arc::clone(&reports);
-        sent(runtime.set_event_handler(move |events| handler_reports.lock().handle(events)));
+        let context = Context::with_registry(&options, crate::registry()).map_err(js_error)?;
 
         let size = Size::new(width.max(1), height.max(1));
         let options = MapOptions {
-            map: mln_map::MapOptions {
-                size,
-                pixel_ratio: pixel_ratio as f32,
-                ..Default::default()
-            },
-            event_mask: EventMask::NONE
-                .with(EventType::MapLoadingFinished)
-                .with(EventType::MapLoadingFailed),
+            size,
+            scale_factor: pixel_ratio,
             ..Default::default()
         };
-        let (map, created) = runtime.create_map(options).map_err(js_error)?;
+        let mut map = context.create_map(options).map_err(js_error)?;
+        // Past the map's default of 60°, to look across terrain and buildings:
+        // 0° at orbital zoom rising smoothly to 85° by street zoom.
+        sent(map.set_camera_settings(&CameraSettingsOptions {
+            max_pitch: Some(PitchLimit::default_with_max(MAX_PITCH)),
+            ..Default::default()
+        }));
+        map.set_waker(Some(Arc::new(wake_host)));
 
-        let redraw = Arc::new(AtomicBool::new(true));
-        let redraw_wake = Arc::clone(&redraw);
-        ON_FRAME.with(|slot| *slot.borrow_mut() = Some(on_frame));
-        let options = AttachOptions {
-            frame_wake: Some(Arc::new(|| {
-                let on_frame = ON_FRAME.with(|slot| slot.borrow().clone());
-                if let Some(on_frame) = on_frame {
-                    let _ = on_frame.call0(&JsValue::NULL);
-                }
-            })),
-            redraw_wake: Some(Arc::new(move || redraw_wake.store(true, Ordering::SeqCst))),
-            ..Default::default()
-        };
         let surface = Surface::web_canvas(canvas.into(), None).map_err(js_error)?;
-        let (session, attached) = map
-            .attach(
-                RenderTarget::Surface {
-                    size,
-                    surface,
-                    device: None,
-                },
-                options,
-            )
-            .map_err(js_error)?;
-        created.await.map_err(js_error)?;
-        attached.await.map_err(|error| {
-            let error = js_sys::Error::new(&format!("the map can't draw: {error}"));
-            error.set_name("NotSupportedError");
-            JsValue::from(error)
-        })?;
+        map.set_target_async(MapTarget::Surface {
+            size,
+            surface,
+            device: None,
+        })
+        .await
+        .map_err(|error| not_supported(&error))?;
 
         Ok(WebMap {
-            session,
-            map: map.clone(),
-            _runtime: runtime,
-            reports,
-            redraw,
-            demanded: 0,
+            gestures: GestureRecognizer::new(map),
+            _context: context,
+            loaded: false,
+            attributions: Vec::new(),
+            style_name: String::new(),
+            clock_ref: None,
             size,
             pixel_ratio,
-            gestures: GestureRecognizer::new(map),
             pointers: Vec::new(),
             notched: false,
         })
     }
 
     /// Loads a style from a URL.
-    pub fn set_style_url(&self, url: &str) {
-        sent(self.map.set_style_url(url));
+    pub fn set_style_url(&mut self, url: &str) {
+        self.loaded = false;
+        self.gestures.camera_mut().set_style_url(url);
     }
 
     /// Moves the camera.
-    pub fn jump_to(&self, latitude: f64, longitude: f64, zoom: f64, bearing: f64, pitch: f64) {
+    pub fn jump_to(&mut self, latitude: f64, longitude: f64, zoom: f64, bearing: f64, pitch: f64) {
         let update = CameraUpdate {
             mode: CameraUpdateMode::Jump,
             camera: camera_options(latitude, longitude, zoom, bearing, pitch),
             animation: AnimationOptions::default(),
             phase: GesturePhase::None,
         };
-        sent(self.map.update_camera(update));
+        self.gestures.camera_mut().update_camera(&update);
     }
 
     /// The camera as `[latitude, longitude, zoom, bearing, pitch]`, in
-    /// degrees but for the zoom, as of the last command that ran.
+    /// degrees but for the zoom.
     #[must_use]
     pub fn camera(&self) -> Vec<f64> {
-        let camera = self
-            .map
-            .snapshot()
-            .map(|snapshot| CameraOptions::from(snapshot.view.camera))
-            .unwrap_or_default();
+        let camera = CameraOptions::from(self.gestures.camera().camera());
         let center = camera.center.unwrap_or_default();
         vec![
             center.latitude(),
@@ -230,11 +171,16 @@ impl WebMap {
     /// Eases the bearing and pitch back to zero, as a step of the page's
     /// input.
     pub fn reset_north(&mut self) {
+        let converter = self.gestures.camera().view_converter();
+        let target_bearing = converter
+            .bearing_for_heading_at(&converter.camera().center, 0.0)
+            .unwrap_or(0.0);
         let update = CameraUpdate {
             mode: CameraUpdateMode::Ease,
             camera: CameraOptions {
-                bearing: Some(0.0),
+                bearing: Some(target_bearing),
                 pitch: Some(0.0),
+                roll: Some(0.0),
                 ..Default::default()
             },
             animation: AnimationOptions::new(Duration::from_millis(500)),
@@ -243,37 +189,21 @@ impl WebMap {
         self.gestures.step_to(&update);
     }
 
-    /// Reads the style's attributions and name again, for `attributions`
-    /// and `style_name` once the read completes, unless a read is on its
-    /// way.
-    pub fn read_style_info(&self) {
-        if std::mem::replace(&mut self.reports.lock().querying, true) {
-            return;
-        }
-        let read = self.map.with_core(|map| {
-            let style = map.style();
-            let attributions = style
-                .get_sources()
-                .iter()
-                .filter_map(|source| source.data().attribution().filter(|a| !a.is_empty()))
-                .collect::<Vec<_>>();
-            (attributions, style.get_name().to_owned())
-        });
-        let reports = Arc::clone(&self.reports);
-        match read {
-            Ok(read) => read.on_complete(move |result| {
-                let mut reports = reports.lock();
-                reports.querying = false;
-                if let Ok((attributions, name)) = result {
-                    reports.attributions = attributions;
-                    reports.style_name = name;
-                }
-            }),
-            Err(error) => {
-                reports.lock().querying = false;
-                log_refused(&error);
-            }
-        }
+    /// Reads the style's attributions and name for `attributions` and
+    /// `style_name`.
+    pub fn read_style_info(&mut self) {
+        let core = self.gestures.camera();
+        let style = core.style();
+        self.attributions = style
+            .sources()
+            .iter()
+            .filter_map(|source| {
+                core.registry()
+                    .source_attribution(source)
+                    .filter(|a| !a.is_empty())
+            })
+            .collect();
+        self.style_name = style.name().to_owned();
     }
 
     /// The attributions of the style's sources that have one, as HTML, as
@@ -281,20 +211,20 @@ impl WebMap {
     /// one once the TileJSON loads.
     #[must_use]
     pub fn attributions(&self) -> Vec<String> {
-        self.reports.lock().attributions.clone()
+        self.attributions.clone()
     }
 
     /// The style's `name`, or an empty string, as `read_style_info` last
     /// read it.
     #[must_use]
     pub fn style_name(&self) -> String {
-        self.reports.lock().style_name.clone()
+        self.style_name.clone()
     }
 
     /// Resizes the map and the canvas to `width` x `height` CSS pixels.
     pub fn resize(&mut self, width: u32, height: u32) -> Result<(), JsValue> {
         self.size = Size::new(width.max(1), height.max(1));
-        self.resize_session()
+        self.resize_target()
     }
 
     /// Draws the map at `pixel_ratio` device pixels per CSS pixel from now
@@ -302,48 +232,71 @@ impl WebMap {
     /// the canvas for it.
     pub fn set_pixel_ratio(&mut self, pixel_ratio: f64) -> Result<(), JsValue> {
         self.pixel_ratio = pixel_ratio;
-        self.resize_session()
+        self.resize_target()
     }
 
     /// One animation frame at `now` (milliseconds, the clock of the input
-    /// methods' `time`): ticks the gesture recognizer, then demands a frame
-    /// of the session if the map has something new to draw, which it renders
-    /// in a later task.
-    pub fn frame(&mut self, now: f64) {
-        // The page runs an animation frame always, so it ticks the recognizer
-        // on each rather than at its deadlines.
+    /// methods' `time`): drains map events, ticks the gesture recognizer, and
+    /// renders a frame if the map has something new to draw. Returns whether a
+    /// frame was rendered.
+    pub fn frame(&mut self, now: f64) -> Result<bool, JsValue> {
+        self.clock_ref = Some((Instant::now(), now));
+        self.process_map_events();
         self.gestures.tick(now);
-        self.answer_events();
-        // A demand renders the map once the commands sent before it ran.
-        let sent_sequence = self.map.sent_sequence();
-        if self.redraw.swap(false, Ordering::SeqCst) || sent_sequence != self.demanded {
-            self.demanded = sent_sequence;
-            sent(
-                self.session
-                    .demand_frame(FrameDemand::new(DemandMode::IfChanged, 0)),
-            );
+        self.process_map_events();
+
+        if !self.gestures.camera().has_pending_update() {
+            return Ok(false);
+        }
+        let result = self
+            .gestures
+            .camera_mut()
+            .render(DemandMode::IfChanged)
+            .map_err(render_error)?;
+        self.process_map_events();
+        match result.disposition {
+            FrameDisposition::Rendered => Ok(true),
+            FrameDisposition::Failed => Err(js_error(Error::failed("the render target failed"))),
+            FrameDisposition::TargetNotReady
+            | FrameDisposition::NoUpdate
+            | FrameDisposition::Superseded => Ok(false),
         }
     }
 
-    /// Takes the session's frame results, which `on_frame` announced. Fails
-    /// once the session failed, with why.
-    pub fn drain_frames(&mut self) -> Result<(), JsValue> {
-        let results = self.session.drain_frame_results().map_err(js_error)?;
-        if results
-            .iter()
-            .any(|result| result.disposition == FrameDisposition::Failed)
-        {
-            let failure = self
-                .session
-                .snapshot()
-                .ok()
-                .and_then(|snapshot| snapshot.failure);
-            return Err(js_error(failure.map_or_else(
-                || "the render session failed".to_owned(),
-                |e| e.to_string(),
-            )));
+    /// When the page should next run [`frame`](Self::frame): `0` for its
+    /// next animation frame, a time on `frame`'s clock for the next scheduled
+    /// repaint or gesture tick, or undefined while the map waits only for what
+    /// [`set_wake`](Self::set_wake)'s `wake` announces.
+    #[must_use]
+    pub fn next_frame(&self) -> Option<f64> {
+        if self.gestures.camera().has_pending_update() {
+            return Some(0.0);
         }
-        Ok(())
+        let repaint = self.gestures.camera().repaint_at().map(|at| {
+            let now = Instant::now();
+            if at <= now {
+                0.0
+            } else if let Some((ref_instant, ref_now)) = self.clock_ref {
+                ref_now + at.saturating_duration_since(ref_instant).as_secs_f64() * 1000.0
+            } else {
+                0.0
+            }
+        });
+        let gesture = self.gestures.next_tick().map(|tick| match tick {
+            NextTick::Frame => 0.0,
+            NextTick::At(time) => time,
+        });
+        match (repaint, gesture) {
+            (Some(a), Some(b)) => Some(a.min(b)),
+            (a, b) => a.or(b),
+        }
+    }
+
+    /// Calls `wake()` when the map has new work for [`frame`](Self::frame)
+    /// that [`next_frame`](Self::next_frame) didn't foresee: finished fetches,
+    /// tile worker replies, or glyph loads.
+    pub fn set_wake(&self, wake: js_sys::Function) {
+        ON_WAKE.with(|slot| *slot.borrow_mut() = Some(wake));
     }
 
     /// A pointer went down on the canvas, at `x`, `y` CSS pixels from its
@@ -372,12 +325,9 @@ impl WebMap {
         };
         // The secondary button rotates and tilts; the middle one means
         // nothing to the map.
-        let modes = match button {
-            0 => Modes::default(),
-            2 => Modes {
-                rotate: true,
-                ..Modes::default()
-            },
+        let drag_action = match button {
+            0 => DragAction::Pan,
+            2 => DragAction::Rotate,
             _ => return false,
         };
         self.gesture(Input::Modes(key_modes(modifiers)), time);
@@ -387,7 +337,8 @@ impl WebMap {
                 id,
                 kind,
                 position: ScreenCoordinate::new(x, y),
-                modes,
+                drag_action,
+                flags: PointerFlags::for_kind(kind),
             },
             time,
         )
@@ -441,16 +392,23 @@ impl WebMap {
             kind == WHEEL_NOTCHES || kind == WHEEL_PIXELS,
             "wheel kind {kind}"
         );
-        let (discrete, zoom) = match kind {
+        let (discrete, mut zoom) = match kind {
             WHEEL_NOTCHES => (true, -amount / 3.0),
             _ if modifiers & CTRL != 0 => (false, -amount / 100.0),
             _ => (false, -amount / 300.0),
         };
-        let position = ScreenCoordinate::new(x, y);
+        if kind == WHEEL_PIXELS && modifiers & CTRL == 0 {
+            let (min, max) = self.gestures.camera().zoom_headroom();
+            zoom = zoom.clamp(min.min(0.0), max.max(0.0));
+            if zoom == 0.0 {
+                return true;
+            }
+        }
+        let anchor = Some(ScreenCoordinate::new(x, y));
         let pan = ScreenCoordinate::default();
         self.gesture(
             Input::Delta {
-                position,
+                anchor,
                 discrete,
                 pan,
                 zoom,
@@ -483,14 +441,10 @@ impl WebMap {
             ("ArrowDown", false) => ((0.0, -100.0), 0.0, 0.0, 0.0),
             _ => return false,
         };
-        let position = ScreenCoordinate::new(
-            f64::from(self.size.width) / 2.0,
-            f64::from(self.size.height) / 2.0,
-        );
         let pan = ScreenCoordinate::new(pan.0, pan.1);
         self.gesture(
             Input::Delta {
-                position,
+                anchor: None,
                 discrete: true,
                 pan,
                 zoom,
@@ -527,16 +481,18 @@ impl WebMap {
             .map(|[a, b]| vec![a.x, a.y, b.x, b.y])
     }
 
-    /// Whether, after every command sent to the map, the style loaded and
-    /// every tile and resource the map needs is loaded and drawn.
+    /// Whether the style loaded and every tile and resource the map needs is
+    /// loaded and drawn.
     #[must_use]
-    pub fn is_fully_loaded(&self) -> bool {
-        self.reports.lock().loaded
-            && self.map.applied_sequence() >= self.map.sent_sequence()
-            && self
-                .map
-                .snapshot()
-                .is_ok_and(|snapshot| snapshot.fully_loaded)
+    pub fn is_fully_loaded(&mut self) -> bool {
+        self.process_map_events();
+        self.loaded && self.gestures.camera().snapshot().fully_loaded
+    }
+}
+
+impl Drop for WebMap {
+    fn drop(&mut self) {
+        let _ = ON_WAKE.try_with(|slot| *slot.borrow_mut() = None);
     }
 }
 
@@ -576,36 +532,66 @@ fn camera_options(
     }
 }
 
-/// A command's completion, or `None` when the runtime refused it, which it
-/// logs: the page doesn't wait for the map's commands.
+fn wake_host() {
+    let wake = ON_WAKE
+        .try_with(|slot| slot.try_borrow().ok()?.clone())
+        .ok()
+        .flatten();
+    if let Some(wake) = wake {
+        let _ = wake.call0(&JsValue::NULL);
+    }
+}
+
 fn sent<T>(result: Result<T, Error>) -> Option<T> {
     result.map_err(|error| log_refused(&error)).ok()
 }
 
 fn log_refused(error: &Error) {
-    Log::error(
-        Event::General,
-        format!("the map refused a command: {error}"),
-    );
+    tracing::error!(%error, "the map refused a command");
+}
+
+fn named_error(name: &str, message: &impl std::fmt::Display) -> JsValue {
+    let error = js_sys::Error::new(&message.to_string());
+    error.set_name(name);
+    error.into()
+}
+
+fn not_supported(reason: &impl std::fmt::Display) -> JsValue {
+    named_error(
+        "NotSupportedError",
+        &format!("the map can't draw: {reason}"),
+    )
+}
+
+fn render_error(error: Error) -> JsValue {
+    match error.kind {
+        ErrorKind::TargetLost => named_error("DeviceLostError", &error),
+        _ => js_error(error),
+    }
 }
 
 impl WebMap {
-    /// Feeds one input to the gesture recognizer, and answers its events.
-    /// Returns whether the map used the input.
-    fn gesture(&mut self, input: Input, time: f64) -> bool {
-        let used = self.gestures.handle(input, time);
-        self.answer_events();
-        used
-    }
-
-    /// Answers the recognizer's events: a notch reaches the page. The page
-    /// has no use for taps.
-    fn answer_events(&mut self) {
-        for event in self.gestures.take_events() {
-            if let GestureEvent::Notch { .. } = event {
-                self.notched = true;
+    fn process_map_events(&mut self) {
+        let events = self.gestures.camera_mut().drain_events();
+        let _ = self.gestures.camera_mut().drain_command_ends();
+        for event in events {
+            match event {
+                MapEvent::LoadingFinished => self.loaded = true,
+                MapEvent::CameraNotch(_) => self.notched = true,
+                MapEvent::LoadingFailed(error) => {
+                    web_sys::console::error_1(&JsValue::from_str(&format!(
+                        "map failed to load: {error:?}"
+                    )));
+                }
+                _ => {}
             }
         }
+    }
+
+    fn gesture(&mut self, input: Input, time: f64) -> bool {
+        let used = self.gestures.handle(input, time);
+        let _ = self.gestures.take_events();
+        used
     }
 
     /// Cancels every pointer down on the map; returns whether there was one.
@@ -617,13 +603,12 @@ impl WebMap {
         !pointers.is_empty()
     }
 
-    /// Sizes the session, and the map and canvas with it, to the map's size
-    /// and pixel ratio.
-    fn resize_session(&self) -> Result<(), JsValue> {
+    /// Sizes the map and canvas to the map's size and pixel ratio.
+    fn resize_target(&mut self) -> Result<(), JsValue> {
         let extent = LogicalExtent {
             size: self.size,
             scale_factor: self.pixel_ratio,
         };
-        self.session.resize(extent).map(drop).map_err(js_error)
+        self.gestures.camera_mut().resize(extent).map_err(js_error)
     }
 }

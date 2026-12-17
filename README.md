@@ -1,7 +1,7 @@
 # Gouache
 
-A map style for [OpenFreeMap](https://openfreemap.org)'s vector tiles: saturated
-land and water with terrain shading and ocean depth at low zoom, and a calm,
+A map style for [OpenFreeMap](https://openfreemap.org)'s vector tiles: a 3D
+globe with saturated biomes, 3D terrain and ocean depth at low zoom, and a calm,
 near-white city with sunlit 3D buildings up close.
 
 Demo: https://code.sargunv.dev/gouache/
